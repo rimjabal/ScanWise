@@ -1,0 +1,13 @@
+flowchart LR
+  U0["Utilisateur non connecté"] -->|"généralise"| U["Utilisateur"]
+  U -->|"primary"| SYS["ScanWise"]
+  RAG["Moteur RAG interne open source<br/>hébergé par l'équipe"] -->|"secondary"| SYS
+  KB["Base de connaissances nutritionnelles validée<br/>OMS · ADA · DASH · ESC/EAS"] -->|"secondary"| RAG
+  DB["Supabase Auth + Postgres + Storage"] -->|"secondary"| SYS
+  OFF["Open Food Facts<br/>produits locaux marocains"] -->|"secondary"| SYS
+  OSM["OpenStreetMap / Overpass / Nominatim"] -->|"secondary"| SYS
+  DEV["Appareil : caméra, GPS, gyroscope, micro"] -->|"secondary"| SYS
+  classDef actor fill:#F6F4EF,stroke:#141414,color:#141414;
+  classDef sys fill:#ECE9E1,stroke:#141414,color:#141414;
+  class U,U0,RAG,KB,DB,OFF,OSM,DEV actor;
+  class SYS sys;

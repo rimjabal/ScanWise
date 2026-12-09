@@ -1,0 +1,25 @@
+erDiagram
+  SCANS {
+    integer local_id PK
+    text user_id
+    text remote_id
+    text barcode
+    text product_name
+    text source
+    integer general_score
+    integer disease_score
+    text product_json
+    integer synced
+    integer deleted
+    integer created_at
+  }
+  FAVORITES {
+    text user_id PK
+    text barcode PK
+    text product_name
+    integer score
+    text product_json
+    integer synced
+    integer deleted
+  }
+  SCANS }o--o{ FAVORITES : "même utilisateur et barcode (logique)"

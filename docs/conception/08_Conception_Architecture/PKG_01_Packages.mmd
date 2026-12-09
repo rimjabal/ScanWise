@@ -1,0 +1,27 @@
+flowchart TB
+  subgraph P1["<<Layer>> Présentation"]
+    A1[lib/screens]
+    A2[lib/widgets]
+    A3[lib/widgets/effects]
+  end
+  subgraph P2["<<Layer>> Contrôle / Application"]
+    B1[routes.dart]
+    B2[services/score_service.dart]
+    B3[services/personal_score_service.dart]
+    B4[services/rag_service.dart · cible]
+  end
+  subgraph P3["<<Layer>> Métier / Domaine"]
+    C1[lib/models]
+    C2[lib/l10n]
+  end
+  subgraph P4["<<Layer>> Infrastructure"]
+    D1[services/storage_service.dart]
+    D2[services/cloud_sync_service.dart]
+    D3[services/food_api_service.dart]
+    D4[supabase/schema.sql]
+    D5[assets/data/*.json]
+    D6[assets/knowledge/* · cible]
+  end
+  P1 --> P2
+  P2 --> P3
+  P2 --> P4

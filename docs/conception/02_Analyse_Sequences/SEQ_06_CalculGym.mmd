@@ -1,0 +1,24 @@
+sequenceDiagram
+  actor U as Utilisateur
+  participant GP as GymProfileScreen
+  participant G as GymScreen
+  participant NC as NutritionCalcService
+  participant PS as PersonalScoreService
+  participant GY as GymService
+  participant DB as Supabase
+
+  U->>GP: âge, sexe, taille, poids, objectif, activité
+  GP->>DB: upsert colonnes Gym du profil
+  GP-->>G: profil mis à jour
+  G->>NC: compute(profile)
+  NC->>NC: BMR = 10·kg + 6.25·cm − 5·age ± constant
+  NC->>NC: TDEE = BMR × facteur(1..5)
+  NC->>NC: kcal = TDEE ± 400/−500 (plancher 1500/1200)
+  NC->>NC: protéines 1.6/2.0/1.8 g/kg, lipides 25 %, glucides reste
+  NC->>NC: IMC + timeline (0.5 ou 0.25 kg/semaine)
+  NC-->>G: GymTargets (kcal, macros, BMI, semaines)
+  G->>PS: contrainte maladie sur les macros
+  PS-->>G: limites sucre / sodium / gras selon profil
+  G->>GY: todayFoods() + weights()
+  GY-->>G: totaux du jour + historique de poids
+  G-->>U: objectifs compatibles maladie, anneau macro, graphique

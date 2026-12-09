@@ -1,0 +1,58 @@
+classDiagram
+  class Product {
+    -String barcode
+    -String name
+    -String ingredientsText
+    -Nutriments nutriments
+    +fromApi(json, lang) Product$
+    +toJson() Map
+  }
+  class Nutriments {
+    -double sugars
+    -double salt
+    -double saturatedFat
+    +fromApi(json) Nutriments$
+  }
+  class ScoreResult {
+    -int general
+    -int diseaseScore
+    -List~ProfileNote~ notes
+    +copyWith() ScoreResult
+    +conflicts() List
+  }
+  class ProfileNote {
+    -NoteType type
+    -NoteKind kind
+    -int delta
+    +isConflict() bool
+  }
+  class DiseaseRule {
+    -String disease
+    -List~String~ criteria
+    +evaluate(product) int
+  }
+  class UserProfile {
+    -Set~Maladie~ maladies
+    -Maladie maladieActive
+    +toRow() Map
+    +fromRow(row, email) UserProfile$
+  }
+  class SavedProduct {
+    -Product product
+    -int score
+    -bool isPhoto
+    +key() String
+  }
+  class FoodItem {
+    -String name
+    -double grams
+    -String source
+  }
+  Product --> Nutriments
+  Product --> ScoreResult
+  ScoreResult --> ProfileNote
+  ScoreResult --> DiseaseRule
+  UserProfile --> DiseaseRule : maladie active
+  UserProfile --> ScoreResult : profil courant
+  SavedProduct --> Product
+  FoodItem --> UserProfile : consommé par

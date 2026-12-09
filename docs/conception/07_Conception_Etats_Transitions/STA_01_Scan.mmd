@@ -1,0 +1,18 @@
+stateDiagram-v2
+  [*] --> Initial
+  Initial --> Scanning : open /scanner
+  Scanning --> ProductFound : code détecté
+  Scanning --> ManualEntry : saisie manuelle
+  ManualEntry --> ProductFound : code valide
+  ProductFound --> Loading : fetchProduct()
+  Loading --> Analyzing : produit ou cache trouvé
+  Loading --> NotFound : null
+  NotFound --> PhotoMode : photographier
+  PhotoMode --> Analyzing : OCR + estimation
+  Analyzing --> Scored : ScoreResult prêt
+  Scored --> DiseaseAlert : critère maladie dépassé
+  DiseaseAlert --> Saved : source affichée
+  Scored --> Saved : addScan()
+  Saved --> [*]
+  Scanning --> Error : caméra refusée
+  Error --> Scanning : retry

@@ -1,0 +1,15 @@
+flowchart TB
+  A([Début]) --> B{Sync déjà en cours ?}
+  B -- oui --> Z([Fin])
+  B -- non --> C[Poser le garde _running]
+  C --> D[Push scans pending]
+  D --> E[Stocker remote_id + synced=1]
+  E --> F[Supprimer scans distants marqués deleted]
+  F --> G[Upsert favoris]
+  G --> H[Appliquer favoris supprimés]
+  H --> I[Tirer scans + favoris distants]
+  I --> J{En ligne ?}
+  J -- oui --> K[Insert or ignore en local]
+  J -- non --> L[Garder pour la prochaine sync]
+  K --> M[Lever le garde] --> Z
+  L --> M

@@ -1,0 +1,11 @@
+flowchart TB
+  S[":ProductScreen"] -->|"score(product, profile)"| SC[":ScoreService"]
+  SC -->|"1. lookup(additivesTags)"| AD[":AdditiveService"]
+  AD -->|"1.1 List~Additive~"| SC
+  SC -->|"2. nutritionPoints(product)"| SC
+  SC -->|"3. additivePoints(additives)"| SC
+  SC -->|"4. apply(base, product, profile)"| PS[":PersonalScoreService"]
+  PS -->|"4.1 rules(maladie)"| KB[("Base connaissances")]
+  KB -->|"4.1.1 seuils + sources"| PS
+  PS -->|"4.2 notes + score maladie"| SC
+  SC -->|"ScoreResult"| S

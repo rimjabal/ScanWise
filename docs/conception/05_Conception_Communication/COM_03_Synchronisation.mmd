@@ -1,0 +1,10 @@
+flowchart TB
+  ST[":StorageService"] -->|"1. sync(db, uid)"| CS[":CloudSyncService"]
+  CS -->|"1.1 SELECT pending scans"| L[("SQLite local")]
+  CS -->|"1.2 INSERT scans"| SUP[("Supabase")]
+  SUP -->|"1.3 remote_id"| CS
+  CS -->|"1.4 UPDATE synced=1"| L
+  CS -->|"2. UPSERT favorites"| SUP
+  CS -->|"3. DELETE marqués deleted"| SUP
+  CS -->|"4. SELECT distants limit 200"| SUP
+  CS -->|"5. INSERT OR IGNORE"| L

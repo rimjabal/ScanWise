@@ -1,0 +1,54 @@
+classDiagram
+  class ScannerScreen {
+    <<Boundary>>
+    +scan()
+  }
+  class ProductScreen {
+    <<Boundary>>
+    +show(barcode)
+  }
+  class ProfileSetupScreen {
+    <<Boundary>>
+    +saveProfile()
+  }
+  class ScanController {
+    <<Control>>
+    +scan(barcode)
+    +loadProduct(barcode)
+  }
+  class ScoreController {
+    <<Control>>
+    +computeScore(product, profile)
+  }
+  class SyncController {
+    <<Control>>
+    +sync()
+  }
+  class Product {
+    <<Entity>>
+    +barcode
+  }
+  class UserProfile {
+    <<Entity>>
+    +id
+    +maladieActive
+  }
+  class DiseaseRule {
+    <<Entity>>
+    +disease
+    +criteria
+  }
+  class ScoreResult {
+    <<Entity>>
+    +general
+    +diseaseScore
+  }
+  ScannerScreen --> ScanController
+  ProductScreen --> ScoreController
+  ProfileSetupScreen --> UserProfile
+  ScanController --> Product
+  ScanController --> ScoreController
+  ScoreController --> UserProfile
+  ScoreController --> DiseaseRule
+  ScoreController --> ScoreResult
+  ScanController --> SyncController
