@@ -1,0 +1,24 @@
+flowchart LR
+  subgraph PHONE["<<device>> Téléphone Android / iOS"]
+    APP["<<artifact>> app-release.apk / .ipa<br/>Flutter engine + UI + ScoreService"]
+    SQL[("<<artifact>> scanwise.db<br/>SQLite local")]
+    CAM["Caméra / GPS / gyroscope / micro"]
+    APP --> SQL
+    APP --> CAM
+  end
+  subgraph CLOUD["<<device>> Supabase Cloud"]
+    API["Postgres + Auth + Storage<br/>RLS par utilisateur"]
+  end
+  subgraph RAGCLOUD["<<device>> Serveur RAG interne hébergé par l'équipe"]
+    RAG["Modèle open source<br/>génère à partir de la base validée"]
+    KB[("Base connaissances<br/>OMS · ADA · DASH · ESC/EAS")]
+    RAG --> KB
+  end
+  subgraph EXTERN["<<device>> Internet / APIs publiques"]
+    OFF[Open Food Facts]
+    OSM[OpenStreetMap / Overpass]
+  end
+  APP -->|"HTTPS"| API
+  APP -->|"HTTPS"| OFF
+  APP -->|"HTTPS"| RAG
+  APP -->|"HTTPS"| OSM

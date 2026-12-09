@@ -1,0 +1,13 @@
+flowchart TB
+  A([Début]) --> B[Générer un plan via le moteur RAG interne]
+  B --> C[Vérifier chaque aliment avec checkDiseaseRules]
+  C --> D{Critère maladie incompatible ?}
+  D -- oui --> E{Tentatives < 3 ?}
+  E -- oui --> F[Régénérer avec la raison et la source] --> C
+  E -- non --> G[Bannière + plan signalé] --> Z([Fin])
+  D -- non --> H{Valeurs dans ±5 % des targets ?}
+  H -- non --> F
+  H -- oui --> I[Afficher petit-déj / déjeuner / collation / dîner]
+  I --> J{Enregistrer ?}
+  J -- oui --> K[saveMealPlan] --> Z
+  J -- non --> Z

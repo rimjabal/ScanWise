@@ -1,0 +1,30 @@
+sequenceDiagram
+  actor U as Utilisateur
+  participant S as ScannerScreen
+  participant M as mobile_scanner
+  participant API as FoodApiService
+  participant DB as StorageService
+  participant SC as ScoreService
+  participant PS as PersonalScoreService
+
+  U->>S: ouvre /scanner
+  S->>M: démarrer la caméra
+  M-->>S: code EAN-13 détecté + vibration
+  S->>API: fetchProduct(barcode)
+  alt en ligne et produit trouvé
+    API-->>S: Product
+  else hors ligne
+    S->>DB: getCachedProduct(barcode)
+    DB-->>S: Product (copie locale)
+  else introuvable
+    API-->>S: null
+    S-->>U: proposer la photo des ingrédients
+  end
+  S->>SC: score(product, profile)
+  SC->>PS: apply(base, product, profile)
+  PS->>PS: applique la maladie choisie et ses sources
+  PS-->>SC: ScoreResult (score maladie + notes + sources)
+  SC-->>S: ScoreResult
+  S->>DB: addScan(product, score)
+  Note over DB: sync() lancé en arrière-plan
+  S-->>U: affiche /product

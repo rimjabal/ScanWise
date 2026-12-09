@@ -1,0 +1,16 @@
+flowchart TB
+  p["p : Product<br/>barcode = '3017620422003'<br/>name = 'Chocolat noir 70%'<br/>nutriscoreGrade = 'd'<br/>sugars = 45 g / 100 g<br/>salt = 0.4 g / 100 g"]
+  n["n : Nutriments<br/>sugars = 45<br/>carbohydrates = 48<br/>saturatedFat = 22<br/>fiber = 10"]
+  prof["prof : UserProfile<br/>language = 'fr'<br/>maladies = {diabète, hypertension}<br/>maladieActive = 'diabète'"]
+  rule["rule : DiseaseRule<br/>disease = 'diabète'<br/>criteria = [sucres, glucides, IG, fibres]<br/>sources = [OMS, ADA]"]
+  r["r : ScoreResult<br/>general = 52<br/>diseaseScore = 31<br/>sources = [OMS, ADA]<br/>rulesApplied = [rule]"]
+  note["note : ProfileNote<br/>type = diabetesSugar<br/>kind = adjustment<br/>delta = -21"]
+  a["a : Additive<br/>tag = 'en:e322'<br/>risk = limited"]
+  p -->|"nutriments"| n
+  p -->|"additivesTags"| a
+  prof -->|"évalue avec"| rule
+  rule -->|"produit"| r
+  p -->|"évalué en"| r
+  r -->|"notes"| note
+  classDef obj fill:#FFFFFF,stroke:#141414,color:#141414;
+  class p,n,prof,rule,r,note,a obj;

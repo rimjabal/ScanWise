@@ -1,0 +1,17 @@
+flowchart LR
+  U["Utilisateur"] --> G1["R1–R5<br/>Compte, maladie, langue FR/EN/AR"]
+  U --> G2["R6–R11<br/>Scan, score général, score maladie"]
+  U --> G3["R12–R18<br/>Produit, explications RAG, alternatives locales"]
+  U --> G4["R19–R22<br/>Food, Gym, plan de repas adapté"]
+  U --> G5["R23–R30<br/>Map, sync, hors ligne, paramètres"]
+  RAG["Moteur RAG interne"] --> G3
+  KB["Base validée OMS/ADA/DASH/ESC"] --> RAG
+  DB["Supabase"] --> G1
+  DB --> G5
+  OFF["Open Food Facts + produits locaux"] --> G2
+  OFF --> G3
+  OSM["OpenStreetMap"] --> G5
+  classDef actor fill:#F6F4EF,stroke:#141414,color:#141414;
+  classDef req fill:#ECE9E1,stroke:#141414,color:#141414;
+  class U,RAG,KB,DB,OFF,OSM actor;
+  class G1,G2,G3,G4,G5 req;

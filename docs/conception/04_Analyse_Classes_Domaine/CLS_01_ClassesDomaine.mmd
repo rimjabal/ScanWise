@@ -1,0 +1,106 @@
+classDiagram
+  class Product {
+    +String barcode
+    +String name
+    +String brand
+    +String ingredientsText
+    +Nutriments nutriments
+    +String nutriscoreGrade
+    +List~String~ additivesTags
+    +List~String~ labelsTags
+    +List~String~ categoriesTags
+    +isOrganic() bool
+    +mainCategory() String
+  }
+  class Nutriments {
+    +double energyKcal
+    +double sugars
+    +double carbohydrates
+    +double glycemicIndex
+    +double saturatedFat
+    +double transFat
+    +double salt
+    +double sodium
+    +double potassium
+    +double fiber
+    +double proteins
+    +hasData() bool
+  }
+  class Additive {
+    +String tag
+    +Risk risk
+    +Map names
+  }
+  class DiseaseRule {
+    +String disease
+    +List~String~ criteria
+    +String sources
+    +evaluate(product) int
+  }
+  class UserProfile {
+    +String id
+    +String name
+    +String language
+    +Set~Maladie~ maladies
+    +Maladie maladieActive
+    +GymProfile gym
+    +hasDisease(maladie) bool
+  }
+  class GymProfile {
+    +int age
+    +String sex
+    +double heightCm
+    +double weightKg
+    +double targetWeightKg
+    +int activityLevel
+    +String goal
+  }
+  class ScoreResult {
+    +int general
+    +int diseaseScore
+    +int nutritionPart
+    +int additivesPart
+    +bool organic
+    +bool estimated
+    +List~Additive~ additives
+    +List~ProfileNote~ notes
+    +List~DiseaseRule~ rulesApplied
+    +List~String~ sources
+  }
+  class ProfileNote {
+    +NoteType type
+    +NoteKind kind
+    +int delta
+    +String source
+  }
+  class FoodItem {
+    +String name
+    +double grams
+    +double kcal
+    +double protein
+    +double carbs
+    +double fat
+    +String source
+  }
+  class MealPlan {
+    +String title
+    +int kcal
+    +Map plan
+  }
+  class SavedProduct {
+    +Product product
+    +int score
+    +DateTime date
+    +bool isPhoto
+  }
+  Product "1" --> "1" Nutriments : nutriments
+  Product "1" --> "0..*" Additive : additivesTags
+  ScoreResult "1" --> "0..*" Additive : additives
+  ScoreResult "1" --> "0..*" ProfileNote : notes
+  ScoreResult "1" --> "0..*" DiseaseRule : rulesApplied
+  UserProfile "1" --> "0..3" DiseaseRule : maladies choisies
+  UserProfile "1" --> "0..1" GymProfile : gym
+  GymProfile "1" --> "0..*" FoodItem : logs
+  GymProfile "1" --> "0..*" MealPlan : plans
+  Product "1" --> "1" ScoreResult : évalué en
+  SavedProduct "1" --> "1" Product : copie locale

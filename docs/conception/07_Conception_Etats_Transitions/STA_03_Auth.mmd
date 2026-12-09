@@ -1,0 +1,10 @@
+stateDiagram-v2
+  [*] --> Anonymous
+  Anonymous --> Registering : register()
+  Registering --> ProfileSetup : signUp OK
+  ProfileSetup --> Authenticated : maladie sauvegardée
+  Anonymous --> LoggingIn : login()
+  LoggingIn --> Authenticated : session OK
+  LoggingIn --> Anonymous : identifiants erronés
+  Authenticated --> Anonymous : logout()
+  Authenticated --> [*]

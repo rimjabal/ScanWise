@@ -1,0 +1,27 @@
+flowchart TB
+  subgraph UI["<<component>> Couche Présentation"]
+    S1[ScannerScreen]
+    S2[ProductScreen]
+    S3[GymScreen]
+    S4[ChatScreen]
+  end
+  subgraph CTRL["<<component>> Contrôleurs / Services"]
+    C1[ScoreService]
+    C2[PersonalScoreService]
+    C3[RagService]
+    C4[StorageService]
+    C5[LocationService]
+  end
+  subgraph DATA["<<component>> Données"]
+    D1[("SQLite scanwise.db")]
+    D2[("Supabase Postgres + Auth + Storage")]
+    D3[("Base connaissances OMS/ADA/DASH/ESC")]
+  end
+  subgraph EXT["<<component>> Services externes"]
+    E1[Open Food Facts + produits locaux]
+    E2[Serveur RAG interne open source]
+    E3[Overpass / OSM]
+  end
+  UI --> CTRL
+  CTRL --> DATA
+  CTRL --> EXT

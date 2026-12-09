@@ -1,0 +1,35 @@
+classDiagram
+  class Singleton {
+    <<pattern>>
+    -static instance
+    +instance() Self
+  }
+  class Facade {
+    <<pattern>>
+    +interface unique()
+  }
+  class Strategy {
+    <<pattern>>
+    +execute()
+  }
+  class Repository {
+    <<pattern>>
+    +save()
+    +find()
+  }
+  class Observer {
+    <<pattern>>
+    +notify()
+  }
+  class AuthService
+  class StorageService
+  class SettingsService
+  class RagService
+  class PersonalScoreService
+  AuthService --|> Singleton
+  StorageService --|> Singleton
+  SettingsService --|> Singleton
+  RagService --|> Facade
+  PersonalScoreService --|> Strategy
+  StorageService --|> Repository
+  SettingsService --|> Observer

@@ -1,0 +1,73 @@
+classDiagram
+  class SupabaseService {
+    +init()$
+    +client$
+    +userId$
+    +isConfigured$
+  }
+  class AuthService {
+    -static instance
+    +login() AuthError
+    +register() AuthError
+    +resetPassword()
+    +logout()
+  }
+  class ProfileService {
+    -UserProfile current
+    +load()
+    +save() bool
+    +uploadAvatar(File)
+  }
+  class StorageService {
+    -Database _db
+    +addScan(product, score)
+    +getHistory() List
+    +toggleFavorite(barcode)
+    +sync()
+  }
+  class CloudSyncService {
+    -bool _running
+    +sync(db, uid)$
+  }
+  class ScoreService {
+    +score(product, profile) ScoreResult$
+    +nutritionPoints(product) int$
+    +estimateFromText(text) ScoreResult$
+  }
+  class PersonalScoreService {
+    +apply(base, product, profile) ScoreResult$
+    +checkDiseaseRules(text, profile) ScoreResult$
+  }
+  class AdditiveService {
+    -Map cache
+    +lookup(tag) Additive
+    +findENumbers(text) List
+  }
+  class RagService {
+    -KnowledgeBase base
+    +answer(question, produit, maladie) String
+    +explain(product) ProductInsight
+    +generateMealPlan(targets) MealPlan
+    +retrieve(query) List
+  }
+  class KnowledgeBase {
+    +List~String~ sources
+    +search(query) List
+  }
+  class FoodApiService {
+    +fetchProduct(barcode) Product$
+    +searchAlternatives(category) List$
+  }
+  class SettingsService {
+    +ValueNotifier locale
+    +ValueNotifier themeMode
+    +ValueNotifier reduceMotion
+  }
+  AuthService --> SupabaseService
+  ProfileService --> SupabaseService
+  StorageService --> CloudSyncService
+  CloudSyncService --> SupabaseService
+  ScoreService --> PersonalScoreService
+  ScoreService --> AdditiveService
+  PersonalScoreService --> AdditiveService
+  RagService --> KnowledgeBase

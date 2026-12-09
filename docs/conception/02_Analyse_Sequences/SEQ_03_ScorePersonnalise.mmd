@@ -1,0 +1,26 @@
+sequenceDiagram
+  participant S as ProductScreen
+  participant SC as ScoreService
+  participant AD as AdditiveService
+  participant PS as PersonalScoreService
+  participant KB as Base de connaissances
+  participant PR as ProfileService
+
+  S->>PR: current
+  PR-->>S: UserProfile (maladie active)
+  S->>SC: score(product, profile)
+  SC->>AD: lookup(additivesTags)
+  AD-->>SC: List~Additive~ (pire risque en premier)
+  SC->>SC: nutrition = 0.6 × grade + 0.3 × additifs + 0.1 × bio
+  SC->>PS: apply(base, product, profile)
+  PS->>KB: règles de la maladie
+  KB-->>PS: seuils + références
+  alt diabète de type 2
+    PS->>PS: sucres, glucides, index glycémique, fibres — OMS/ADA
+  else hypertension
+    PS->>PS: sel, sodium, potassium — OMS/DASH
+  else hypercholestérolémie
+    PS->>PS: graisses saturées, graisses trans, fibres — ESC/EAS
+  end
+  PS-->>SC: ScoreResult (score maladie, notes, sources)
+  SC-->>S: ScoreResult complet

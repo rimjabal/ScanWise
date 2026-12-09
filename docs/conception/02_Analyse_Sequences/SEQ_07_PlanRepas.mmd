@@ -1,0 +1,30 @@
+sequenceDiagram
+  actor U as Utilisateur
+  participant S as MealPlanScreen
+  participant RAG as RagService (RAG interne)
+  participant KB as Base de connaissances
+  participant PS as PersonalScoreService
+  participant DB as GymService
+
+  U->>S: demande un plan d'une journée adapté à sa maladie
+  S->>RAG: generateMealPlan(targets, maladie)
+  RAG->>KB: retrieve(recettes compatibles + sources)
+  KB-->>RAG: extraits validés
+  RAG-->>S: JSON {petit-déj, déjeuner, collation, dîner}
+  loop maximum 3 tentatives
+    S->>PS: checkDiseaseRules(chaque aliment)
+    alt critère incompatible
+      PS-->>S: maladie + aliment + source
+      S->>RAG: regenerate(raison)
+      RAG-->>S: nouveau JSON
+    else plan conforme
+      PS-->>S: aucun critère dépassé
+    end
+  end
+  alt critère persistant
+    S-->>U: bannière + plan signalé avec source
+  else plan validé
+    S-->>U: 4 repas conformes aux macros et à la maladie
+  end
+  U->>S: Save
+  S->>DB: saveMealPlan(title, kcal, plan)
