@@ -1,0 +1,28 @@
+flowchart TB
+  USER["Utilisateur"]
+  subgraph SYS["Sous-système Food & Gym"]
+    UC1(("Rechercher un aliment local"))
+    UC2(("Ajouter à la journée"))
+    UC3(("Renseigner le profil Gym"))
+    UC4(("Calculer BMR / TDEE / macros"))
+    UC5(("Suivre le poids"))
+    UC6(("Générer un plan adapté à la maladie"))
+    UC7(("Demander une explication sourcée"))
+  end
+  RAG["Moteur RAG interne « secondary »"]
+  KB["Base validée « secondary »"]
+  USER --- UC1
+  USER --- UC2
+  USER --- UC3
+  USER --- UC4
+  USER --- UC5
+  USER --- UC6
+  USER --- UC7
+  UC1 -.->|"<<include>>"| UC2
+  UC3 -.->|"<<include>>"| UC4
+  UC4 -.->|"<<include>>"| UC6
+  UC6 -.->|"<<extend>>"| UC7
+  UC7 --- RAG
+  RAG --- KB
+  classDef uc fill:#FFFFFF,stroke:#141414,color:#141414;
+  class UC1,UC2,UC3,UC4,UC5,UC6,UC7 uc;

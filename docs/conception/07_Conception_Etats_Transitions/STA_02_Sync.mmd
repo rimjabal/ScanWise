@@ -1,0 +1,10 @@
+stateDiagram-v2
+  [*] --> LocalSaved
+  LocalSaved --> Pending : synced = 0
+  Pending --> Pushing : sync() démarre
+  Pushing --> Synced : push OK + remote_id
+  Pushing --> Failed : hors ligne / erreur
+  Failed --> Pending : prochaine sync
+  Synced --> Pulling : récupération distante
+  Pulling --> UpToDate : INSERT OR IGNORE
+  UpToDate --> [*]

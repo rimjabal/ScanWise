@@ -1,0 +1,22 @@
+flowchart LR
+  SPLASH["/ Splash"] --> LOGIN["/login"]
+  SPLASH --> HOME["/home"]
+  LOGIN --> REG["/register"]
+  REG --> SETUP["/profile-setup : maladie"]
+  SETUP --> HOME
+  LOGIN --> HOME
+  HOME --> SCAN["/scanner"]
+  HOME --> FOOD["/food-search"]
+  HOME --> GYM["/gym"]
+  HOME --> HIST["/history"]
+  HOME --> FAV["/favorites"]
+  HOME --> MAP["/stores-map"]
+  HOME --> SETTINGS["/settings"]
+  SCAN --> PRODUCT["/product"]
+  SCAN --> PHOTO["/ingredient-photo"]
+  PRODUCT --> CHAT["/chat RAG"]
+  PRODUCT --> PRODUCT
+  GYM --> GYMPROF["/gym-profile"]
+  GYM --> MEAL["/meal-plan"]
+  SETTINGS --> SETUP
+  SETTINGS --> SETTINGS

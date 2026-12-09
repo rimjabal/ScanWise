@@ -1,0 +1,10 @@
+flowchart TB
+  A([Début]) --> B[ref : Authentification]
+  B --> C{Connecté ?}
+  C -- non --> D[ref : S'inscrire / Se connecter] --> B
+  C -- oui --> E[ref : Scan, score général et score maladie]
+  E --> F{Continue ?}
+  F -- oui --> G[ref : Recherche locale / Gym / RAG / Map]
+  G --> F
+  F -- non --> H([Fin])
+  E -.-> I[ref : Sync hors ligne]

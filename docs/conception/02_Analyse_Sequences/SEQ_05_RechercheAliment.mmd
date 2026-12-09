@@ -1,0 +1,30 @@
+sequenceDiagram
+  actor U as Utilisateur
+  participant S as FoodSearchScreen
+  participant FS as FoodSearchService
+  participant OFFAPI as Open Food Facts / produits locaux
+  participant RAG as RagService
+  participant NC as NutritionCalcService
+  participant GY as GymService
+
+  U->>S: « 2 eggs » / « 150 g riz » / dictée vocale
+  S->>FS: parseQuery(texte)
+  FS-->>S: FoodQuery(nom, quantité, unité)
+  S->>FS: search(query)
+  FS->>FS: searchLocal(foods.json, aliments marocains)
+  alt résultat local
+    FS-->>S: FoodItem (source = local)
+  else sinon
+    FS->>OFFAPI: cgi/search.pl
+    OFFAPI-->>FS: produits
+    alt produit trouvé
+      FS-->>S: FoodItem (source = openfoodfacts)
+    else sinon
+      FS->>RAG: estimateFood(query, maladie)
+      RAG-->>FS: FoodItem (source = rag, « Estimated »)
+    end
+  end
+  S->>NC: scale(food, grams) + applyDiseaseRules
+  NC-->>S: kcal, macros, avertissements maladie
+  U->>S: « Add to today »
+  S->>GY: addFood(food, name, grams)

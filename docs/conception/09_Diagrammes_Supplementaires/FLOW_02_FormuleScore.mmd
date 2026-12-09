@@ -1,0 +1,20 @@
+flowchart TB
+  A([Produit alimentaire]) --> E[Nutri-Score A=100 B=80 C=55 D=30 E=10]
+  E --> F{Sans lettre ?}
+  F -- oui --> G[100 − sucre − gras sat. − sel − kcal + fibres + protéines + fruits]
+  F -- non --> H[Score nutrition]
+  G --> H
+  H --> I[Additifs : pire = 100 / 75 / 40 / 0]
+  I --> J{Risque élevé ?}
+  J -- oui --> K[Plafond total à 49]
+  J -- non --> L[Bio = 100 ou 0]
+  K --> L
+  L --> M[score = 0.6 N + 0.3 A + 0.1 O]
+  M --> N[Score général 0–100]
+  N --> O{Maladie choisie ?}
+  O -- diabète --> P[Sucres, glucides, IG, fibres<br/>OMS + ADA]
+  O -- hypertension --> Q[Sel, sodium, potassium<br/>OMS + DASH]
+  O -- cholestérol --> R[Gras saturés, gras trans, fibres<br/>ESC/EAS]
+  P --> S([Score adapté à la maladie])
+  Q --> S
+  R --> S

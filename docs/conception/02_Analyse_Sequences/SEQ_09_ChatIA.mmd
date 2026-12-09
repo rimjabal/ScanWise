@@ -1,0 +1,24 @@
+sequenceDiagram
+  actor U as Utilisateur
+  participant S as ChatScreen
+  participant MIC as speech_to_text
+  participant RAG as RagService (RAG interne)
+  participant KB as Base de connaissances
+  participant CH as ChatHistoryService
+  participant SUP as Supabase chat_messages
+
+  U->>S: tape une question ou appuie sur le micro
+  opt dictée vocale
+    S->>MIC: listen(locale fr_FR / en_US / ar_MA)
+    MIC-->>S: texte reconnu
+  end
+  S->>CH: load(barcode)
+  CH->>SUP: SELECT messages
+  SUP-->>CH: historique
+  S->>RAG: chat(question, produit, maladie, historique)
+  RAG->>KB: retrieve(OMS, ADA, DASH, ESC/EAS)
+  KB-->>RAG: extraits + références
+  RAG-->>S: réponse + sources (ou null si indisponible)
+  S->>CH: save(barcode, message)
+  CH->>SUP: INSERT message
+  S-->>U: bulle de réponse + sources + disclaimer

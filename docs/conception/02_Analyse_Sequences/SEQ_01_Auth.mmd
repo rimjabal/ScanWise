@@ -1,0 +1,26 @@
+sequenceDiagram
+  actor U as Utilisateur
+  participant S as LoginScreen / RegisterScreen
+  participant A as AuthService
+  participant SUP as Supabase Auth
+  participant P as ProfileService
+
+  U->>S: saisit email + mot de passe
+  S->>S: validation du formulaire
+  S->>A: login(email, password) ou register(...)
+  A->>SUP: signInWithPassword / signUp
+  alt identifiants valides
+    SUP-->>A: Session + user
+    A->>P: load()
+    P-->>A: UserProfile (maladie = diabète / hypertension / cholestérol)
+    A-->>S: null (succès)
+    S-->>U: navigation vers /home
+  else email à confirmer
+    SUP-->>A: session vide
+    A-->>S: confirmEmailSent
+    S-->>U: SnackBar « confirmez votre email »
+  else erreur
+    SUP-->>A: AuthException
+    A-->>S: AuthError traduit
+    S-->>U: SnackBar d'erreur
+  end

@@ -1,0 +1,75 @@
+erDiagram
+  AUTH_USERS ||--|| PROFILES : "id"
+  PROFILES ||--o{ SCANS : "user_id"
+  PROFILES ||--o{ FAVORITES : "user_id"
+  PROFILES ||--o{ CHAT_MESSAGES : "user_id"
+  PROFILES ||--o{ MEAL_PLANS : "user_id"
+  PROFILES ||--o{ WEIGHT_LOGS : "user_id"
+  PROFILES ||--o{ FOOD_LOGS : "user_id"
+  PROFILES ||--o{ HEALTH_CONDITIONS : "user_id"
+  PROFILES {
+    uuid id PK
+    text full_name
+    text language
+    boolean diabetic
+    boolean hypertension
+    boolean high_cholesterol
+    int age
+    text sex
+    numeric height_cm
+    numeric weight_kg
+    numeric target_weight_kg
+    int activity_level
+    text goal
+  }
+  HEALTH_CONDITIONS {
+    uuid id PK
+    uuid user_id FK
+    text code
+    text source
+  }
+  SCANS {
+    uuid id PK
+    uuid user_id FK
+    text barcode
+    text product_name
+    text source
+    int general_score
+    int disease_score
+    timestamptz created_at
+  }
+  FAVORITES {
+    uuid id PK
+    uuid user_id FK
+    text barcode
+    int score
+  }
+  CHAT_MESSAGES {
+    uuid id PK
+    uuid user_id FK
+    text barcode
+    text role
+    text content
+    text sources
+  }
+  MEAL_PLANS {
+    uuid id PK
+    uuid user_id FK
+    text title
+    int kcal
+    jsonb plan
+  }
+  WEIGHT_LOGS {
+    uuid id PK
+    uuid user_id FK
+    numeric weight_kg
+    date logged_on
+  }
+  FOOD_LOGS {
+    uuid id PK
+    uuid user_id FK
+    text food_name
+    numeric grams
+    numeric kcal
+    numeric source
+  }

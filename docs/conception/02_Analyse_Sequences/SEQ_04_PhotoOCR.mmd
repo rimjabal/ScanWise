@@ -1,0 +1,29 @@
+sequenceDiagram
+  actor U as Utilisateur
+  participant S as IngredientPhotoScreen
+  participant PK as image_picker
+  participant OCR as OcrService (ML Kit)
+  participant SC as ScoreService
+  participant RAG as RagService (RAG interne)
+  participant KB as Base de connaissances
+
+  U->>S: photographie la liste d'ingrédients
+  S->>PK: pickImage()
+  PK-->>S: File
+  S->>OCR: recognizeText(File)
+  OCR-->>S: texte brut (latin)
+  S-->>U: champ de texte éditable
+  U->>S: corrige puis valide
+  S->>SC: estimateFromText(text)
+  SC-->>S: ScoreResult estimé (E-nombres)
+  S->>RAG: analyzeIngredients(text, maladie)
+  RAG->>KB: retrieve(extraits pertinents)
+  KB-->>RAG: règles + sources
+  alt RAG disponible
+    RAG-->>S: explication sourcée
+  else RAG indisponible
+    RAG-->>S: null
+    Note over S: estimation locale conservée, sans source externe
+  end
+  S->>S: addPhotoScan(name, general, scoreMaladie)
+  S-->>U: score « Estimated » + références si disponibles

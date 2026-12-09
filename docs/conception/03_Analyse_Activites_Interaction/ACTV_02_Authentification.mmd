@@ -1,0 +1,14 @@
+flowchart TB
+  A([Début]) --> B{Session Supabase existante ?}
+  B -- oui --> C[Charger le profil + maladie + sync] --> Z([Home])
+  B -- non --> D[Écran Login]
+  D --> E{Nouveau compte ?}
+  E -- oui --> F[Register] --> G[SignUp Supabase]
+  G --> H{Confirm email activé ?}
+  H -- oui --> I[SnackBar + retour Login] --> D
+  H -- non --> J[Profile Setup : diabète / hypertension / cholestérol]
+  J --> K[Save profile] --> Z
+  E -- non --> L[Saisie email + mot de passe]
+  L --> M{Valides ?}
+  M -- non --> N[SnackBar erreur traduite] --> D
+  M -- oui --> O[Login Supabase] --> C

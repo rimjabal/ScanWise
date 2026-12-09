@@ -1,0 +1,35 @@
+flowchart TB
+  USER["Utilisateur « primary »"]
+  subgraph SYS["Système ScanWise"]
+    UC1(("S'authentifier"))
+    UC2(("Renseigner sa maladie"))
+    UC3(("Scanner un produit"))
+    UC4(("Voir le score général"))
+    UC5(("Voir le score adapté à la maladie"))
+    UC6(("Rechercher un aliment local"))
+    UC7(("Gérer le Gym"))
+    UC8(("Générer un plan de repas"))
+    UC9(("Discuter avec le moteur RAG"))
+    UC10(("Consulter historique / favoris"))
+    UC11(("Trouver un magasin"))
+    UC12(("Configurer l'application"))
+  end
+  USER --- UC1
+  USER --- UC2
+  USER --- UC3
+  USER --- UC4
+  USER --- UC5
+  USER --- UC6
+  USER --- UC7
+  USER --- UC8
+  USER --- UC9
+  USER --- UC10
+  USER --- UC11
+  USER --- UC12
+  UC3 -.->|"<<include>>"| UC4
+  UC4 -.->|"<<include>>"| UC5
+  UC5 -.->|"<<include>>"| UC2
+  UC5 -.->|"<<extend>>"| UC9
+  UC8 -.->|"<<extend>>"| UC7
+  classDef uc fill:#FFFFFF,stroke:#141414,color:#141414;
+  class UC1,UC2,UC3,UC4,UC5,UC6,UC7,UC8,UC9,UC10,UC11,UC12 uc;

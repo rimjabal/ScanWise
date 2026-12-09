@@ -1,0 +1,22 @@
+sequenceDiagram
+  participant ST as StorageService
+  participant CS as CloudSyncService
+  participant L as SQLite (scanwise.db)
+  participant SUP as Supabase
+
+  ST->>CS: sync(db, uid)
+  CS->>CS: garde _running (une seule sync à la fois)
+  CS->>L: SELECT scans WHERE synced=0 AND deleted=0
+  L-->>CS: scans locaux
+  CS->>SUP: insert scans
+  SUP-->>CS: remote_id
+  CS->>L: UPDATE synced=1, remote_id=...
+  CS->>L: SELECT scans WHERE deleted=1
+  CS->>SUP: delete by remote_id
+  CS->>L: SELECT favorites WHERE synced=0
+  CS->>SUP: upsert favorites (user_id, barcode)
+  CS->>L: apply deleted favorites
+  CS->>SUP: SELECT scans + favorites distants (limit 200)
+  SUP-->>CS: lignes distantes
+  CS->>L: INSERT OR IGNORE (nouvelles lignes)
+  Note over CS: toute erreur arrête la sync silencieusement, retry plus tard

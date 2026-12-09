@@ -1,0 +1,15 @@
+flowchart TB
+  A([Début]) --> B[Ouvrir le scanner]
+  B --> C{Code détecté ?}
+  C -- non --> D[Erreur / saisie manuelle] --> B
+  C -- oui --> E[Charger le produit]
+  E --> F{Produit trouvé ?}
+  F -- non --> G[Proposer la photo des ingrédients] --> H([Fin])
+  F -- oui --> I[Score général = 0.6 nutrition + 0.3 additifs + 0.1 bio]
+  I --> J[Score maladie = diabète / hypertension / cholestérol]
+  J --> K{Critère maladie incompatible ?}
+  K -- oui --> L[Bannière + source médicale affichée] --> M[Afficher la fiche produit]
+  K -- non --> N{Seuils respectés ?}
+  N -- oui --> M
+  N -- non --> L
+  M --> P[Sauvegarder dans SQLite local] --> Q([Fin])

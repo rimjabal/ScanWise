@@ -1,0 +1,28 @@
+sequenceDiagram
+  actor U as Utilisateur
+  participant S as StoresMapScreen
+  participant LOC as LocationService
+  participant OSM as Overpass API
+  participant NOM as Nominatim + Photon
+  participant MAP as flutter_map
+
+  U->>S: ouvre /stores-map
+  S->>LOC: getPosition()
+  LOC-->>S: Position ou défaut Casablanca
+  S->>LOC: nearbyStores(me)
+  par source principale
+    LOC->>OSM: requête supermarchés (12 s)
+    OSM-->>LOC: liste de magasins
+  and source de repli
+    LOC->>NOM: « supermarket » + un query par chaîne
+    NOM-->>LOC: liste de magasins
+  end
+  LOC->>LOC: fusion, dédup (< 50 m), < 7 km, produits locaux d'abord
+  alt au moins une source OK
+    LOC-->>S: List~Store~ triée
+    S->>MAP: markers + tuiles OSM
+    S-->>U: carte + liste
+  else toutes les sources échouent
+    LOC-->>S: exception
+    S-->>U: état d'erreur + bouton Retry
+  end
