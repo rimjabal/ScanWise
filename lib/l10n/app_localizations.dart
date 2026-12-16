@@ -1444,7 +1444,7 @@ abstract class AppLocalizations {
   /// No description provided for @gym.
   ///
   /// In en, this message translates to:
-  /// **'Gym'**
+  /// **'Needs & tracking'**
   String get gym;
 
   /// No description provided for @foodTab.
@@ -1794,6 +1794,78 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'© 2026 · Made by {name}'**
   String madeBy(String name);
+
+  /// No description provided for @askNutritionQuestion.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask a nutrition question'**
+  String get askNutritionQuestion;
+
+  /// No description provided for @chatGeneralTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Nutrition questions'**
+  String get chatGeneralTitle;
+
+  /// No description provided for @chatIntroGeneral.
+  ///
+  /// In en, this message translates to:
+  /// **'Answers come only from ScanWise\'s validated documents and your health profile, with their sources.'**
+  String get chatIntroGeneral;
+
+  /// No description provided for @suggestGeneral1.
+  ///
+  /// In en, this message translates to:
+  /// **'Which breakfast suits type 2 diabetes?'**
+  String get suggestGeneral1;
+
+  /// No description provided for @suggestGeneral2.
+  ///
+  /// In en, this message translates to:
+  /// **'How can I eat less salt?'**
+  String get suggestGeneral2;
+
+  /// No description provided for @suggestGeneral3.
+  ///
+  /// In en, this message translates to:
+  /// **'Which foods are rich in fiber?'**
+  String get suggestGeneral3;
+
+  /// No description provided for @alternativesHidden.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} suggestion(s) hidden: not suitable for your profile.'**
+  String alternativesHidden(int count);
+
+  /// No description provided for @feedbackQuestion.
+  ///
+  /// In en, this message translates to:
+  /// **'Useful?'**
+  String get feedbackQuestion;
+
+  /// No description provided for @feedbackUseful.
+  ///
+  /// In en, this message translates to:
+  /// **'Useful'**
+  String get feedbackUseful;
+
+  /// No description provided for @feedbackNotUseful.
+  ///
+  /// In en, this message translates to:
+  /// **'Not useful'**
+  String get feedbackNotUseful;
+
+  /// No description provided for @feedbackThanks.
+  ///
+  /// In en, this message translates to:
+  /// **'Thanks for your feedback.'**
+  String get feedbackThanks;
+
+  /// No description provided for @feedbackFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t send your feedback. Check your connection.'**
+  String get feedbackFailed;
 }
 
 class _AppLocalizationsDelegate

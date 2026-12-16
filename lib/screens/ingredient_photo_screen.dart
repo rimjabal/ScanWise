@@ -9,6 +9,7 @@ import '../models/ai_results.dart';
 import '../models/score_level.dart';
 import '../models/score_result.dart';
 import '../services/ai_service.dart';
+import '../services/feedback_service.dart';
 import '../services/profile_service.dart';
 import '../services/ocr_service.dart';
 import '../services/score_service.dart';
@@ -17,6 +18,7 @@ import '../theme.dart';
 import '../widgets/additives_section.dart';
 import '../widgets/ai_insight_card.dart';
 import '../widgets/effects/score_gauge.dart';
+import '../widgets/feedback_buttons.dart';
 import '../widgets/medical_disclaimer.dart';
 import '../widgets/profile_warning_banner.dart';
 import '../widgets/section_title.dart';
@@ -233,6 +235,12 @@ class _IngredientPhotoScreenState extends State<IngredientPhotoScreen> {
         for (final p in _ai!.positives) point(p, AppColors.excellent),
         for (final c in _ai!.cautions) point(c, AppColors.bad),
         SourcesList(sources: _ai!.sources),
+        if (_ai!.sources.isNotEmpty)
+          FeedbackButtons(
+            kind: FeedbackKind.photo,
+            answer: _ai!.summary,
+            sources: _ai!.sources,
+          ),
         const MedicalDisclaimer(),
       ],
       SectionTitle(t.ingredientsToWatch, trailing: '${ingredients.length}'),

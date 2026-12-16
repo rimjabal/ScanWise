@@ -1,15 +1,22 @@
 import 'package:flutter/material.dart';
 
 import '../models/ai_results.dart';
+import '../services/feedback_service.dart';
+import 'feedback_buttons.dart';
 import 'sources_list.dart';
 
 /// One chat message. User messages: ink background, on the "end" side.
 /// Assistant messages: paper-colored card, on the "start" side, with the
-/// sources of the answer under the text (BF12).
+/// sources of the answer under the text (BF12) and, for a sourced answer,
+/// the "Useful?" buttons (BF18).
 /// (start/end automatically swap in Arabic / RTL.)
 class ChatBubble extends StatelessWidget {
   final ChatMessage message;
-  const ChatBubble({super.key, required this.message});
+
+  /// The question this answer replies to (saved with the feedback).
+  final String? question;
+
+  const ChatBubble({super.key, required this.message, this.question});
 
   @override
   Widget build(BuildContext context) {
@@ -44,6 +51,14 @@ class ChatBubble extends StatelessWidget {
               style: theme.textTheme.bodyLarge?.copyWith(color: textColor),
             ),
             SourcesList(sources: message.sources, color: textColor),
+            if (!fromUser && message.sources.isNotEmpty)
+              FeedbackButtons(
+                kind: FeedbackKind.chat,
+                answer: message.text,
+                question: question,
+                sources: message.sources,
+                color: textColor,
+              ),
           ],
         ),
       ),

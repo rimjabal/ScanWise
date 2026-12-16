@@ -1,35 +1,42 @@
 import '../models/ai_results.dart';
 import 'supabase_service.dart';
 
-/// Saves the product chat in the Supabase "chat_messages" table, so the
+/// Saves the chat in the Supabase "chat_messages" table, so the
 /// conversation is still there next time. Online only: when offline the
 /// chat still works, it just isn't saved.
+///
+/// [barcode] = the product the chat is about, or null for the general
+/// nutrition chat (BF13). AI answers are saved with their sources.
 class ChatHistoryService {
-  /// Previous messages about this product, oldest first.
-  static Future<List<ChatMessage>> load(String barcode) async {
+  /// Previous messages of this chat, oldest first.
+  static Future<List<ChatMessage>> load(String? barcode) async {
     final uid = SupabaseService.userId;
     if (uid == null) return [];
     try {
-      final rows = await SupabaseService.client
+      final query = SupabaseService.client
           .from('chat_messages')
-          .select('role, content')
-          .eq('user_id', uid)
-          .eq('barcode', barcode)
-          .order('created_at')
-          .limit(50);
+          .select('role, content, sources')
+          .eq('user_id', uid);
+      final rows =
+          await (barcode == null
+                  ? query.isFilter('barcode', null)
+                  : query.eq('barcode', barcode))
+              .order('created_at')
+              .limit(50);
       return [
         for (final row in rows)
           ChatMessage(
             row['content'] as String,
             fromUser: row['role'] == 'user',
+            sources: AiSource.listFrom(row['sources']),
           ),
       ];
     } catch (_) {
-      return []; // offline
+      return []; // offline, or supabase/schema.sql not run yet
     }
   }
 
-  static Future<void> save(String barcode, ChatMessage message) async {
+  static Future<void> save(String? barcode, ChatMessage message) async {
     final uid = SupabaseService.userId;
     if (uid == null) return;
     try {
@@ -38,6 +45,7 @@ class ChatHistoryService {
         'barcode': barcode,
         'role': message.fromUser ? 'user' : 'assistant',
         'content': message.text,
+        'sources': message.sources.map((s) => s.toJson()).toList(),
       });
     } catch (_) {
       // offline: the message is only shown, not saved

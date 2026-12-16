@@ -156,6 +156,12 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
           ],
         ),
+        // General nutrition chat (no product needed).
+        OutlinedButton.icon(
+          onPressed: () => _open(AppRoutes.chat),
+          icon: const Icon(Icons.chat_bubble_outline),
+          label: Text(t.askNutritionQuestion),
+        ),
         SectionTitle(
           t.recentScans,
           trailing: _recent.isEmpty ? null : '${_recent.length}',

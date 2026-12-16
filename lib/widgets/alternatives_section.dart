@@ -4,7 +4,9 @@ import '../l10n/app_localizations.dart';
 import '../models/ai_results.dart';
 import '../models/product.dart';
 import '../routes.dart';
+import '../services/alternatives_check_service.dart';
 import '../services/food_api_service.dart';
+import '../services/profile_service.dart';
 import '../services/score_service.dart';
 import '../services/settings_service.dart';
 import 'alternative_card.dart';
@@ -15,6 +17,8 @@ import 'effects/carousel_3d.dart';
 ///     shown in a 3D carousel,
 ///  2. ideas from the AI server (Moroccan products preferred), as a list,
 ///  3. a link to the nearby stores map.
+/// Both lists are checked again on the phone (BF16): anything with one of
+/// the user's allergens or a profile conflict is hidden.
 class AlternativesSection extends StatefulWidget {
   final Product product;
   final List<AiAlternative> aiIdeas;
@@ -31,6 +35,7 @@ class AlternativesSection extends StatefulWidget {
 
 class _AlternativesSectionState extends State<AlternativesSection> {
   List<Product>? _alternatives; // null = still loading
+  int _hiddenProducts = 0; // removed by the safety check
 
   @override
   void initState() {
@@ -48,7 +53,15 @@ class _AlternativesSectionState extends State<AlternativesSection> {
     } catch (_) {
       found = []; // offline: no alternatives
     }
-    if (mounted) setState(() => _alternatives = found);
+    final safe = AlternativesCheckService.safeProducts(
+      found,
+      ProfileService.instance.current,
+    );
+    if (!mounted) return;
+    setState(() {
+      _alternatives = safe;
+      _hiddenProducts = found.length - safe.length;
+    });
   }
 
   @override
@@ -56,6 +69,9 @@ class _AlternativesSectionState extends State<AlternativesSection> {
     final t = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final list = _alternatives;
+    final profile = ProfileService.instance.current;
+    final ideas = AlternativesCheckService.safeIdeas(widget.aiIdeas, profile);
+    final hidden = _hiddenProducts + widget.aiIdeas.length - ideas.length;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -69,7 +85,8 @@ class _AlternativesSectionState extends State<AlternativesSection> {
             itemCount: list.length,
             itemBuilder: (context, i) => AlternativeCard(
               product: list[i],
-              score: ScoreService.score(list[i], null).general,
+              // The user's own score (same rules as the scanner).
+              score: ScoreService.score(list[i], profile).personal,
               onTap: () => Navigator.pushNamed(
                 context,
                 AppRoutes.product,
@@ -77,11 +94,11 @@ class _AlternativesSectionState extends State<AlternativesSection> {
               ),
             ),
           ),
-        if (widget.aiIdeas.isNotEmpty) ...[
+        if (ideas.isNotEmpty) ...[
           const SizedBox(height: 24),
           Text(t.aiIdeas.toUpperCase(), style: theme.textTheme.labelSmall),
           const SizedBox(height: 4),
-          for (final idea in widget.aiIdeas) ...[
+          for (final idea in ideas) ...[
             ListTile(
               contentPadding: EdgeInsets.zero,
               title: Text(idea.name),
@@ -89,6 +106,10 @@ class _AlternativesSectionState extends State<AlternativesSection> {
             ),
             const Divider(),
           ],
+        ],
+        if (hidden > 0) ...[
+          const SizedBox(height: 12),
+          Text(t.alternativesHidden(hidden), style: theme.textTheme.bodySmall),
         ],
         const SizedBox(height: 8),
         Align(

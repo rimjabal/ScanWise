@@ -729,7 +729,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get estimatedByAi => 'Estimé par l\'IA';
 
   @override
-  String get gym => 'Gym';
+  String get gym => 'Besoins & suivi';
 
   @override
   String get foodTab => 'Aliments';
@@ -919,4 +919,45 @@ class AppLocalizationsFr extends AppLocalizations {
   String madeBy(String name) {
     return '© 2026 · Réalisé par $name';
   }
+
+  @override
+  String get askNutritionQuestion => 'Poser une question nutritionnelle';
+
+  @override
+  String get chatGeneralTitle => 'Questions nutrition';
+
+  @override
+  String get chatIntroGeneral =>
+      'Les réponses viennent uniquement des documents validés de ScanWise et de votre profil santé, avec leurs sources.';
+
+  @override
+  String get suggestGeneral1 =>
+      'Quel petit-déjeuner pour un diabète de type 2 ?';
+
+  @override
+  String get suggestGeneral2 => 'Comment manger moins salé ?';
+
+  @override
+  String get suggestGeneral3 => 'Quels aliments sont riches en fibres ?';
+
+  @override
+  String alternativesHidden(int count) {
+    return '$count suggestion(s) masquée(s) : non adaptée(s) à votre profil.';
+  }
+
+  @override
+  String get feedbackQuestion => 'Utile ?';
+
+  @override
+  String get feedbackUseful => 'Utile';
+
+  @override
+  String get feedbackNotUseful => 'Pas utile';
+
+  @override
+  String get feedbackThanks => 'Merci pour votre avis.';
+
+  @override
+  String get feedbackFailed =>
+      'Impossible d\'envoyer votre avis. Vérifiez votre connexion.';
 }

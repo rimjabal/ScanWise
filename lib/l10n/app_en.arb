@@ -245,7 +245,7 @@
   "sourceLocal": "ScanWise food table (per 100 g)",
   "sourceOpenFoodFacts": "From Open Food Facts",
   "estimatedByAi": "Estimated by AI",
-  "gym": "Gym",
+  "gym": "Needs & tracking",
   "foodTab": "Food",
   "gymTitle": "Train & eat right.",
   "gymIntro": "Tell us your age, height, weight and goal: we'll compute your daily calories and macros, and build meal plans with Moroccan foods.",
@@ -335,6 +335,25 @@
     "placeholders": {
       "name": {
         "type": "String"
+      }
+    }
+  },
+  "askNutritionQuestion": "Ask a nutrition question",
+  "chatGeneralTitle": "Nutrition questions",
+  "chatIntroGeneral": "Answers come only from ScanWise's validated documents and your health profile, with their sources.",
+  "suggestGeneral1": "Which breakfast suits type 2 diabetes?",
+  "suggestGeneral2": "How can I eat less salt?",
+  "suggestGeneral3": "Which foods are rich in fiber?",
+  "alternativesHidden": "{count} suggestion(s) hidden: not suitable for your profile.",
+  "feedbackQuestion": "Useful?",
+  "feedbackUseful": "Useful",
+  "feedbackNotUseful": "Not useful",
+  "feedbackThanks": "Thanks for your feedback.",
+  "feedbackFailed": "Couldn't send your feedback. Check your connection.",
+  "@alternativesHidden": {
+    "placeholders": {
+      "count": {
+        "type": "int"
       }
     }
   }

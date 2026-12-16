@@ -717,7 +717,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get estimatedByAi => 'Estimated by AI';
 
   @override
-  String get gym => 'Gym';
+  String get gym => 'Needs & tracking';
 
   @override
   String get foodTab => 'Food';
@@ -907,4 +907,44 @@ class AppLocalizationsEn extends AppLocalizations {
   String madeBy(String name) {
     return '© 2026 · Made by $name';
   }
+
+  @override
+  String get askNutritionQuestion => 'Ask a nutrition question';
+
+  @override
+  String get chatGeneralTitle => 'Nutrition questions';
+
+  @override
+  String get chatIntroGeneral =>
+      'Answers come only from ScanWise\'s validated documents and your health profile, with their sources.';
+
+  @override
+  String get suggestGeneral1 => 'Which breakfast suits type 2 diabetes?';
+
+  @override
+  String get suggestGeneral2 => 'How can I eat less salt?';
+
+  @override
+  String get suggestGeneral3 => 'Which foods are rich in fiber?';
+
+  @override
+  String alternativesHidden(int count) {
+    return '$count suggestion(s) hidden: not suitable for your profile.';
+  }
+
+  @override
+  String get feedbackQuestion => 'Useful?';
+
+  @override
+  String get feedbackUseful => 'Useful';
+
+  @override
+  String get feedbackNotUseful => 'Not useful';
+
+  @override
+  String get feedbackThanks => 'Thanks for your feedback.';
+
+  @override
+  String get feedbackFailed =>
+      'Couldn\'t send your feedback. Check your connection.';
 }

@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 
 import '../l10n/app_localizations.dart';
 import '../models/ai_results.dart';
+import '../services/feedback_service.dart';
 import '../theme.dart';
+import 'feedback_buttons.dart';
 import 'medical_disclaimer.dart';
 import 'sources_list.dart';
 
@@ -63,6 +65,12 @@ class AiInsightCard extends StatelessWidget {
         for (final p in insight!.positives) point(p, AppColors.excellent),
         for (final c in insight!.cautions) point(c, AppColors.poor),
         SourcesList(sources: insight!.sources),
+        if (insight!.sources.isNotEmpty)
+          FeedbackButtons(
+            kind: FeedbackKind.product,
+            answer: insight!.summary,
+            sources: insight!.sources,
+          ),
         const MedicalDisclaimer(),
       ],
     );

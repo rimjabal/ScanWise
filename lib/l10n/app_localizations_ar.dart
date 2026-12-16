@@ -709,7 +709,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get estimatedByAi => 'تقدير الذكاء الاصطناعي';
 
   @override
-  String get gym => 'الرياضة';
+  String get gym => 'الاحتياجات والمتابعة';
 
   @override
   String get foodTab => 'الأطعمة';
@@ -898,4 +898,43 @@ class AppLocalizationsAr extends AppLocalizations {
   String madeBy(String name) {
     return '© 2026 · من إنجاز $name';
   }
+
+  @override
+  String get askNutritionQuestion => 'اطرح سؤالاً عن التغذية';
+
+  @override
+  String get chatGeneralTitle => 'أسئلة التغذية';
+
+  @override
+  String get chatIntroGeneral =>
+      'الإجابات مأخوذة فقط من وثائق ScanWise المعتمدة ومن ملفك الصحي، مع مصادرها.';
+
+  @override
+  String get suggestGeneral1 => 'ما هو الفطور المناسب لمرضى السكري من النوع 2؟';
+
+  @override
+  String get suggestGeneral2 => 'كيف أقلل من الملح في طعامي؟';
+
+  @override
+  String get suggestGeneral3 => 'ما هي الأطعمة الغنية بالألياف؟';
+
+  @override
+  String alternativesHidden(int count) {
+    return 'تم إخفاء $count من الاقتراحات: غير مناسبة لملفك.';
+  }
+
+  @override
+  String get feedbackQuestion => 'مفيد؟';
+
+  @override
+  String get feedbackUseful => 'مفيد';
+
+  @override
+  String get feedbackNotUseful => 'غير مفيد';
+
+  @override
+  String get feedbackThanks => 'شكراً على رأيك.';
+
+  @override
+  String get feedbackFailed => 'تعذّر إرسال رأيك. تحقق من اتصالك.';
 }

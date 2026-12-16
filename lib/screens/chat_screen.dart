@@ -13,12 +13,15 @@ import '../services/settings_service.dart';
 import '../widgets/chat_bubble.dart';
 import '../widgets/medical_disclaimer.dart';
 
-/// Chat about one product. The user types or speaks (speech_to_text);
-/// The ScanWise AI server answers from its knowledge base, with sources,
-/// using the product data + the user's health profile.
+/// Nutrition chat. The user types or speaks (speech_to_text);
+/// the ScanWise AI server answers from its knowledge base, with sources,
+/// using the user's health profile.
+///  - opened from a product page: [product] is the context of the chat,
+///  - opened from Home or the menu: [product] is null, general questions
+///    (BF13).
 class ChatScreen extends StatefulWidget {
-  final Product product;
-  const ChatScreen({super.key, required this.product});
+  final Product? product;
+  const ChatScreen({super.key, this.product});
 
   @override
   State<ChatScreen> createState() => _ChatScreenState();
@@ -29,23 +32,23 @@ class _ChatScreenState extends State<ChatScreen> {
   final _scroll = ScrollController();
   final _speech = SpeechToText();
   final List<ChatMessage> _messages = [];
-  late final ScoreResult _score;
+  ScoreResult? _score; // null for the general chat
   bool _waiting = false; // waiting for the AI server
   bool _listening = false; // microphone on
 
   @override
   void initState() {
     super.initState();
-    _score = ScoreService.score(
-      widget.product,
-      ProfileService.instance.current,
-    );
+    final product = widget.product;
+    if (product != null) {
+      _score = ScoreService.score(product, ProfileService.instance.current);
+    }
     _loadPreviousMessages();
   }
 
-  /// Shows the previous conversation about this product (from Supabase).
+  /// Shows the previous conversation of this chat (from Supabase).
   Future<void> _loadPreviousMessages() async {
-    final previous = await ChatHistoryService.load(widget.product.barcode);
+    final previous = await ChatHistoryService.load(widget.product?.barcode);
     if (!mounted || previous.isEmpty) return;
     setState(() => _messages.insertAll(0, previous));
     _scrollToBottom();
@@ -93,7 +96,7 @@ class _ChatScreenState extends State<ChatScreen> {
 
     // Save the question + answer in Supabase (only real AI answers).
     if (answer != null) {
-      final barcode = widget.product.barcode;
+      final barcode = widget.product?.barcode;
       await ChatHistoryService.save(
         barcode,
         ChatMessage(question, fromUser: true),
@@ -173,12 +176,15 @@ class _ChatScreenState extends State<ChatScreen> {
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context);
     final theme = Theme.of(context);
-    final suggestions = [t.suggestTraining, t.suggestKids, t.suggestDaily];
+    final product = widget.product;
+    final suggestions = product == null
+        ? [t.suggestGeneral1, t.suggestGeneral2, t.suggestGeneral3]
+        : [t.suggestTraining, t.suggestKids, t.suggestDaily];
 
     return Scaffold(
       appBar: AppBar(
         title: Text(
-          widget.product.name,
+          product?.name ?? t.chatGeneralTitle,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
         ),
@@ -192,7 +198,10 @@ class _ChatScreenState extends State<ChatScreen> {
               children: [
                 Text(t.chatTitle, style: theme.textTheme.headlineMedium),
                 const SizedBox(height: 8),
-                Text(t.chatIntro, style: theme.textTheme.bodyMedium),
+                Text(
+                  product == null ? t.chatIntroGeneral : t.chatIntro,
+                  style: theme.textTheme.bodyMedium,
+                ),
                 const MedicalDisclaimer(),
                 if (!AiService.isConfigured) ...[
                   const SizedBox(height: 8),
@@ -210,7 +219,14 @@ class _ChatScreenState extends State<ChatScreen> {
                     ],
                   ),
                 const SizedBox(height: 8),
-                for (final m in _messages) ChatBubble(message: m),
+                for (var i = 0; i < _messages.length; i++)
+                  ChatBubble(
+                    message: _messages[i],
+                    // The user's question just before an answer.
+                    question: i > 0 && _messages[i - 1].fromUser
+                        ? _messages[i - 1].text
+                        : null,
+                  ),
                 if (_waiting)
                   const ChatBubble(message: ChatMessage('…', fromUser: false)),
               ],

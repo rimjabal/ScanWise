@@ -1,6 +1,6 @@
 # ScanWise
 
-**© 2026 · Made by Rim Jabal**
+**© 2026 · Made by Rim Jabal & Yassine Jaabouk**
 
 ScanWise is a Flutter app for Android and iOS for people with **type 2 diabetes, high blood pressure or high cholesterol**. You scan the barcode of a food product and get a health score from 0 to 100, a personal score adapted to your disease and diet, allergy alerts, an explanation backed by cited sources, and healthier alternatives. It was built with Moroccan users in mind.
 
@@ -32,13 +32,14 @@ ScanWise uses [Supabase](https://supabase.com) for sign-up and login, the user p
 1. **Create a project.** Sign in at https://supabase.com/dashboard, click **New project**, choose a name, a database password and a region close to you (for example *West EU*), then wait about 2 minutes.
 2. **Create the tables.** In the dashboard, open **SQL Editor** → **New query**. Paste the whole content of [`supabase/schema.sql`](supabase/schema.sql) and click **Run**. This creates:
    - the tables `profiles`, `scans`, `favorites`, `chat_messages`, and (version 2) `meal_plans`, `weight_logs`, `food_logs`, plus the new profile columns (health conditions, allergies, Gym profile),
+   - (part 8, AI server) the `sources` column and the general chat in `chat_messages`, and the `ai_feedback` table for the "Useful?" buttons,
    - **Row Level Security** policies, so each user can only read and write their own rows,
    - a **trigger** that creates the `profiles` row automatically when someone signs up,
    - the public **`avatars`** storage bucket and its policies.
 
    You can run the script again safely. It doesn't duplicate anything.
 
-   > **Already ran it before the Gym / allergies update?** Run the **whole file again**. The "VERSION 2" part at the bottom adds the new columns and tables. Until you do, saving the profile fails and the app says "Saved on your phone…".
+   > **Already ran it before?** Run the **whole file again**. The "VERSION 2" part adds the Gym / allergies columns and tables (until then, saving the profile fails and the app says "Saved on your phone…"). Part 8 adds the AI server changes (until then, chat messages and "Useful?" votes are not saved).
 3. **Turn off email confirmation (for testing).** Go to **Authentication → Sign In / Providers → Email** and switch off **Confirm email**, then save. New accounts can then log in immediately. If you leave it on, the app shows "Confirm your email, then log in" after registering.
 4. **Check the avatars bucket.** Go to **Storage**. You should see a bucket named `avatars` marked *Public*. If it is missing (some projects block SQL access to storage), click **New bucket**, name it `avatars`, switch on **Public bucket** and save, then run `schema.sql` again so the upload policies are created.
 5. **Copy the keys.** Go to **Project Settings → API** (or click the **Connect** button). Copy the **Project URL** and the **anon public** key into `.env`:
@@ -57,7 +58,8 @@ ScanWise uses [Supabase](https://supabase.com) for sign-up and login, the user p
 - **History when offline:** History and Favorites always read the local cache, so they work without internet.
 - **New phone:** after logging in, the scans and favorites stored in Supabase are downloaded into the local cache.
 - **Profile:** a copy is kept on the phone, so "Your score" still works offline.
-- **Chat:** messages are saved in `chat_messages` when online, and reloaded next time you open the chat for that product.
+- **Chat:** messages are saved in `chat_messages` with their sources when online, and reloaded next time you open the chat for that product, or the general chat (`barcode` = null).
+- **Feedback:** a thumbs up / down under a sourced AI answer is saved in `ai_feedback` (own rows only).
 
 ### Connecting the ScanWise AI server
 The AI (explanations, chat, alternatives, meal plans) comes from the team's own server, in the [`server/`](server/README.md) folder. There is no API key to buy and no external AI service.
@@ -101,17 +103,19 @@ The minimum iOS version is **15.5**, because ML Kit requires it. This is already
 | Gyroscope (sensors_plus) | `widgets/effects/gyro_tilt.dart` |
 | AI server client (explanations, chat, alternatives, meal plans, with sources) | `services/ai_service.dart`, `widgets/sources_list.dart`, `server/` |
 | History and favorites (sqflite cache, synced to Supabase) | `services/storage_service.dart`, `services/cloud_sync_service.dart` |
-| Chat history (Supabase) | `services/chat_history_service.dart` |
+| Nutrition chat: about a product, or general questions from Home and the menu | `screens/chat_screen.dart`, `services/chat_history_service.dart` |
+| Alternatives re-checked on the phone (allergies, profile conflicts) | `services/alternatives_check_service.dart`, `widgets/alternatives_section.dart` |
+| "Useful?" feedback on AI answers (Supabase `ai_feedback`) | `widgets/feedback_buttons.dart`, `services/feedback_service.dart` |
 | Health conditions: type 2 diabetes, hypertension, high cholesterol | `services/personal_score_service.dart` (one function per condition) |
 | 14 allergens + custom allergies (red / amber banners, score 0) | `models/allergen.dart`, `widgets/allergy_banner.dart` |
 | Food search: local table, then Open Food Facts | `services/food_search_service.dart`, `screens/food_search_screen.dart`, `assets/data/foods.json` |
-| Gym calculator: BMR, TDEE, macros, BMI, weight timeline | `services/nutrition_calc_service.dart`, `screens/gym_screen.dart` |
+| Needs & tracking: BMR, TDEE, macros, BMI, weight timeline | `services/nutrition_calc_service.dart`, `screens/gym_screen.dart` |
 | AI meal plan (Moroccan foods, allergy-safe) + daily tracker + weight chart (fl_chart) | `screens/meal_plan_screen.dart`, `widgets/daily_tracker_card.dart`, `widgets/weight_progress_card.dart` |
 | "Not medical advice" note + no diagnosis or medication advice from the AI | `widgets/medical_disclaimer.dart`, `server/app/guardrails.py` |
 | FR / EN / AR with full RTL | `lib/l10n/*.arb` |
 
 ### Screens
-Splash → Login → Register → Profile Setup → Home (bottom tabs: **Scan · Food · Gym**) → Scanner → Product → Chat → Ingredient Photo → Food Search → Gym → Gym Profile → Meal Plan → History → Favorites → Stores Map → Settings
+Splash → Login → Register → Profile Setup → Home (bottom tabs: **Scan · Food · Needs & tracking**) → Scanner → Product → Chat (product or general) → Ingredient Photo → Food Search → Needs & tracking → Gym Profile → Meal Plan → History → Favorites → Stores Map → Settings
 
 ---
 
@@ -136,24 +140,17 @@ Example: Nutri-Score B, one "limited" additive, not organic gives 0.6×80 + 0.3�
 | Poor | 25–49 | `#D08A2E` |
 | Bad | 0–24 | `#B23A2E` |
 
-### Cosmetics
-The worst ingredient sets the starting value: none = 100, limited = 75, moderate = 45, high = 20. Each other risky ingredient removes 3 points, but the score never drops below the floor of the worst ingredient's level.
-
 ### Personal score (`lib/services/personal_score_service.dart`)
 | Profile | Rule |
 |---|---|
-| Diabetic | sugar ≥ 22.5 g: −25 · ≥ 10 g: −15 · ≥ 5 g: −5 |
-| Weight loss | ≥ 400 kcal: −15 · ≥ 250 kcal: −8 · fiber ≥ 6 g: +5 |
-| Athlete | protein ≥ 20 g: +15 · ≥ 10 g: +8 |
-| Pregnant | caffeine −10, high-risk additive −10, alcohol = conflict |
-| Gluten-free / lactose / nut allergy | allergen present = conflict |
+| **Type 2 diabetes** | sugar ≥ 22.5 g: −25 · ≥ 10 g: −15 · ≥ 5 g: −5 |
+| Gluten-free / lactose intolerant | gluten / milk present = conflict |
 | Halal | pork, alcohol or gelatin = conflict (unless the product is labelled halal) |
 | Vegetarian / vegan | meat, fish or gelatin = conflict (vegan also: milk, eggs, honey, carmine) |
 | **Hypertension** | salt > 2 g = conflict · salt > 1.5 g: −15 · sodium additives (E250, E251, E621, E211, E339, E450, E452, E500…): −5. *Sources: WHO (< 5 g salt/day), UK FSA / ANSES "high salt" label threshold (1.5 g/100 g).* |
 | **High cholesterol** | saturated fat > 5 g: −20 · hydrogenated oil (trans fat) = conflict. *Sources: WHO (< 10 % of energy from saturated fat; REPLACE programme to eliminate trans fat), UK FSA / ANSES threshold (5 g/100 g).* |
-| **Thyroid / goitre** | **information only, no penalty**: soy, goitrogenic foods (cabbage family, cassava, millet) and iodized salt are pointed out, always ending with "ask your doctor", because hypo- and hyperthyroidism have different needs. *Sources: ANSES (soy isoflavones), WHO (salt iodization).* |
 
-A **conflict** shows the red banner and caps "Your score" at 15. An **info** note (thyroid) changes nothing in the score. Ingredient keywords are checked in French, English and Arabic.
+ScanWise covers exactly three diseases: type 2 diabetes, hypertension and high cholesterol. A **conflict** shows the red banner and caps "Your score" at 15. Ingredient keywords are checked in French, English and Arabic.
 
 ### Allergies
 The 14 major allergens of EU Regulation 1169/2011 (also used in Morocco): gluten, crustaceans, eggs, fish, peanuts, soy, milk, tree nuts, celery, mustard, sesame, sulphites, lupin, molluscs. The user can also type their own ("kiwi, fraise"). All of them are stored in the `allergies text[]` column.
@@ -165,7 +162,10 @@ The 14 major allergens of EU Regulation 1169/2011 (also used in Morocco): gluten
 
 The ingredient text is cut at "peut contenir…", so a "may contain nuts" line is never mistaken for a real ingredient.
 
-### Gym calculator (`lib/services/nutrition_calc_service.dart`)
+### Healthier alternatives
+Real products from Open Food Facts (same category, better score) and the AI server's ideas. **Before showing them, the phone checks each one again** with the same rules as the scanner: anything that contains one of your allergens (or traces of it) or conflicts with your profile is hidden, and the page says how many were hidden. Product cards show your personal score.
+
+### Needs & tracking calculator (`lib/services/nutrition_calc_service.dart`)
 | Step | Formula |
 |---|---|
 | BMR (Mifflin-St Jeor) | 10 × kg + 6.25 × cm − 5 × age + 5 (men) / − 161 (women) |
@@ -196,9 +196,8 @@ The AI server builds breakfast, lunch, snack and dinner to match your targets, f
 
 ### Local data
 - `assets/data/additives.json`: about 90 E-numbers, each with a risk level and a short explanation in EN/FR/AR.
-- `assets/data/cosmetic_ingredients.json`: about 30 cosmetic ingredients to watch.
 
-Unit tests (`flutter test`, 49 tests): score formula, health conditions and allergies, food search, Gym calculator, meal plans, Supabase mappings.
+Unit tests (`flutter test`, 71 tests): score formula, the three diseases and allergies, food search, calculator, meal plans, Supabase mappings, the AI server client (offline, privacy, sources), the alternatives check and feedback. The AI server has its own tests (`server/`, `pytest`).
 
 ---
 
@@ -206,7 +205,7 @@ Unit tests (`flutter test`, 49 tests): score formula, health conditions and alle
 
 | Situation | What happens |
 |---|---|
-| AI server reachable | The score is computed locally, then the server adds an explanation, healthier ideas and the chat, each with its sources. |
+| AI server reachable | The score is computed locally, then the server adds an explanation, healthier ideas and the chat, each with its sources and a "Useful?" thumbs up / down. |
 | No server address, server off, or offline | The local score and alerts are shown, and the AI sections say "AI unavailable". |
 | Offline, product scanned before | The product is loaded from the SQLite cache and marked "Offline: saved copy". |
 | Offline scans and favorites | Saved in the local cache, then sent to Supabase when the phone is back online. |
@@ -216,7 +215,6 @@ The server always answers JSON with `status`, `text` and `sources` (see [`server
 
 ## 5. Data sources (free, no key)
 - Food: Open Food Facts, `world.openfoodfacts.org/api/v2/product/{barcode}.json`
-- Cosmetics: Open Beauty Facts (same format)
 - Alternatives: the Open Food Facts search API, same category, products sold in Morocco first
 - Stores: OpenStreetMap through the Overpass API. Marjane, Carrefour, BIM and Aswak Assalam are highlighted.
 - Map tiles: OpenStreetMap
@@ -255,12 +253,14 @@ lib/
   services/            supabase, auth, profile, storage (local cache),
                        cloud_sync, chat_history, food_api, score,
                        personal_score, ai, ocr, location, settings, additive,
-                       food_search, nutrition_calc, gym
+                       food_search, nutrition_calc, gym, feedback,
+                       alternatives_check
   screens/             one file per screen
   widgets/             reusable UI pieces
   widgets/effects/     3D and motion effects
-assets/data/           additives.json, cosmetic_ingredients.json, foods.json
+assets/data/           additives.json, foods.json
 supabase/schema.sql    tables, RLS policies, trigger, avatars bucket
+server/                ScanWise AI server (FastAPI, ChromaDB, Ollama), see server/README.md
 ```
 
 ## 8. Troubleshooting

@@ -224,7 +224,7 @@
   "sourceLocal": "جدول أطعمة ScanWise (لكل 100 غ)",
   "sourceOpenFoodFacts": "من Open Food Facts",
   "estimatedByAi": "تقدير الذكاء الاصطناعي",
-  "gym": "الرياضة",
+  "gym": "الاحتياجات والمتابعة",
   "foodTab": "الأطعمة",
   "gymTitle": "تمرّن وكُل بشكل صحيح.",
   "gymIntro": "أدخل عمرك وطولك ووزنك وهدفك: سنحسب سعراتك اليومية والمغذيات، ونقترح وجبات بأطعمة مغربية.",
@@ -282,5 +282,17 @@
   "addFood": "أضف طعاماً",
   "logWeight": "سجّل وزني",
   "weightChartEmpty": "سجّل وزنك في يومين على الأقل لرؤية المنحنى.",
-  "madeBy": "© 2026 · من إنجاز {name}"
+  "madeBy": "© 2026 · من إنجاز {name}",
+  "askNutritionQuestion": "اطرح سؤالاً عن التغذية",
+  "chatGeneralTitle": "أسئلة التغذية",
+  "chatIntroGeneral": "الإجابات مأخوذة فقط من وثائق ScanWise المعتمدة ومن ملفك الصحي، مع مصادرها.",
+  "suggestGeneral1": "ما هو الفطور المناسب لمرضى السكري من النوع 2؟",
+  "suggestGeneral2": "كيف أقلل من الملح في طعامي؟",
+  "suggestGeneral3": "ما هي الأطعمة الغنية بالألياف؟",
+  "alternativesHidden": "تم إخفاء {count} من الاقتراحات: غير مناسبة لملفك.",
+  "feedbackQuestion": "مفيد؟",
+  "feedbackUseful": "مفيد",
+  "feedbackNotUseful": "غير مفيد",
+  "feedbackThanks": "شكراً على رأيك.",
+  "feedbackFailed": "تعذّر إرسال رأيك. تحقق من اتصالك."
 }

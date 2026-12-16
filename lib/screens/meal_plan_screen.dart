@@ -5,6 +5,7 @@ import '../l10n/app_localizations.dart';
 import '../models/meal_plan.dart';
 import '../models/product.dart';
 import '../services/ai_service.dart';
+import '../services/feedback_service.dart';
 import '../services/gym_service.dart';
 import '../services/nutrition_calc_service.dart';
 import '../services/personal_score_service.dart';
@@ -12,6 +13,7 @@ import '../services/profile_service.dart';
 import '../theme.dart';
 import '../widgets/ai_insight_card.dart';
 import '../widgets/allergy_banner.dart';
+import '../widgets/feedback_buttons.dart';
 import '../widgets/meal_card.dart';
 import '../widgets/medical_disclaimer.dart';
 import '../widgets/section_title.dart';
@@ -168,6 +170,17 @@ class _MealPlanScreenState extends State<MealPlanScreen> {
               style: AppTheme.mono(size: 13, weight: FontWeight.w600),
             ),
             SourcesList(sources: plan.sources),
+            if (plan.sources.isNotEmpty)
+              FeedbackButtons(
+                // A new plan = new buttons (not the vote of the last one).
+                key: ObjectKey(plan),
+                kind: FeedbackKind.mealPlan,
+                answer: [
+                  for (final m in plan.meals)
+                    '${m.meal}: ${m.foods.join(', ')}',
+                ].join('\n'),
+                sources: plan.sources,
+              ),
           ],
           const SizedBox(height: 20),
           Row(

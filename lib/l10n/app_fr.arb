@@ -224,7 +224,7 @@
   "sourceLocal": "Table d'aliments ScanWise (pour 100 g)",
   "sourceOpenFoodFacts": "Depuis Open Food Facts",
   "estimatedByAi": "Estimé par l'IA",
-  "gym": "Gym",
+  "gym": "Besoins & suivi",
   "foodTab": "Aliments",
   "gymTitle": "S'entraîner, bien manger.",
   "gymIntro": "Indiquez votre âge, taille, poids et objectif : nous calculons vos calories et macros du jour, et préparons des menus avec des aliments marocains.",
@@ -282,5 +282,17 @@
   "addFood": "Ajouter un aliment",
   "logWeight": "Noter mon poids",
   "weightChartEmpty": "Notez votre poids au moins 2 jours pour voir la courbe.",
-  "madeBy": "© 2026 · Réalisé par {name}"
+  "madeBy": "© 2026 · Réalisé par {name}",
+  "askNutritionQuestion": "Poser une question nutritionnelle",
+  "chatGeneralTitle": "Questions nutrition",
+  "chatIntroGeneral": "Les réponses viennent uniquement des documents validés de ScanWise et de votre profil santé, avec leurs sources.",
+  "suggestGeneral1": "Quel petit-déjeuner pour un diabète de type 2 ?",
+  "suggestGeneral2": "Comment manger moins salé ?",
+  "suggestGeneral3": "Quels aliments sont riches en fibres ?",
+  "alternativesHidden": "{count} suggestion(s) masquée(s) : non adaptée(s) à votre profil.",
+  "feedbackQuestion": "Utile ?",
+  "feedbackUseful": "Utile",
+  "feedbackNotUseful": "Pas utile",
+  "feedbackThanks": "Merci pour votre avis.",
+  "feedbackFailed": "Impossible d'envoyer votre avis. Vérifiez votre connexion."
 }

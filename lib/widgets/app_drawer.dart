@@ -71,6 +71,11 @@ class AppDrawer extends StatelessWidget {
             onTap: () => open(AppRoutes.foodSearch),
           ),
           ListTile(
+            leading: const Icon(Icons.chat_bubble_outline),
+            title: Text(t.askNutritionQuestion),
+            onTap: () => open(AppRoutes.chat),
+          ),
+          ListTile(
             leading: const Icon(Icons.fitness_center_outlined),
             title: Text(t.gym),
             onTap: () => open(AppRoutes.gym),
@@ -113,7 +118,7 @@ class AppDrawer extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 24, 16, 24),
             child: Text(
-              t.madeBy('Rim Jabal'),
+              t.madeBy('Rim Jabal & Yassine Jaabouk'),
               style: theme.textTheme.bodySmall,
             ),
           ),
