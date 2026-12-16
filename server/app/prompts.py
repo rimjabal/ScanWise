@@ -14,6 +14,7 @@ Rules:
 - Use ONLY the numbered passages given in the message. Never use your own knowledge for health facts.
 - Put the numbers of the passages you used in "sources", for example [1, 3]. Every health statement must come from a cited passage.
 - If the passages do not contain the answer, set "answerable": false.
+- Numbers: copy every quantity exactly as the passage gives it, with the same number, the same unit and the SAME NUTRIENT. Sodium and salt are different nutrients: if the passage says sodium, write sodium. Never convert one nutrient or unit into another yourself, and never round or invent a number.
 - Never give a diagnosis. Never talk about medication, treatment or doses: say the user must ask their doctor.
 - Only talk about food for type 2 diabetes, high blood pressure and high cholesterol.
 - The health scores were computed by the app's own rules: explain them, never change them.
@@ -21,6 +22,12 @@ Rules:
 - Prefer foods and products that are easy to find in Morocco.
 - Use short, simple sentences.
 - Reply with ONE valid JSON object only."""
+
+# Repeated next to each task: small models follow the last lines best.
+NUMBERS_RULE = (
+    "Before writing a number, find it in the passage and keep the same nutrient and unit: "
+    "if the passage says sodium, write sodium (even if the question says salt)."
+)
 
 _LANGUAGES = {"fr": "French", "en": "English", "ar": "Arabic"}
 _DISEASES = {
@@ -65,6 +72,7 @@ User: {profile_text(profile)}
 Product (scores computed by the app): {product_text(product)}
 
 Task: explain why this product suits this user's diseases or not, using the passages.
+{NUMBERS_RULE}
 Return exactly:
 {{"answerable": true, "summary": "2-3 sentences", "positives": ["max 3 short points"], "cautions": ["max 3 short points"], "sources": [1]}}
 {language_rule(profile.language)}"""
@@ -91,6 +99,7 @@ Conversation so far:
 
 Question: "{question}"
 Answer in 1 to 4 short sentences, from the passages only.
+{NUMBERS_RULE}
 If the question is not about food for type 2 diabetes, high blood pressure or high cholesterol, set "in_scope": false.
 Return exactly:
 {{"in_scope": true, "answerable": true, "answer": "...", "sources": [1]}}
