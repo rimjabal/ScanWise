@@ -1,0 +1,10 @@
+# Python virtual environment, caches
+.venv/
+__pycache__/
+.pytest_cache/
+
+# The ChromaDB index: rebuilt with python ingest.py
+data/
+
+# Secrets (never committed)
+.env

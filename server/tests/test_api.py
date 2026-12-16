@@ -1,0 +1,178 @@
+"""The endpoints, end to end, with a fake LLM (no Ollama needed)."""
+
+import pytest
+from fastapi.testclient import TestClient
+
+from app.config import load_settings
+from app.main import create_app
+from app.ollama_client import LlmError
+from app.pipeline import RagPipeline
+
+from .conftest import FakeLlm
+
+PROFILE = {"diseases": ["diabetes"], "allergies": ["eggs"], "diets": [], "language": "en"}
+PRODUCT = {"name": "placeholder alpha sugar", "general_score": 40, "personal_score": 25}
+
+
+def make_client(kb, llm, api_key="", min_relevance=0.2):
+    settings = load_settings()
+    settings = settings.__class__(**{**settings.__dict__, "api_key": api_key})
+    pipeline = RagPipeline(kb, llm, top_k=4, min_relevance=min_relevance)
+    return TestClient(create_app(settings, pipeline, llm_is_up=lambda: True))
+
+
+def chat(client, question, **extra):
+    return client.post("/chat", json={"profile": PROFILE, "question": question, **extra})
+
+
+def test_health(filled_kb):
+    body = make_client(filled_kb, FakeLlm()).get("/health").json()
+    assert body["status"] == "ok"
+    assert body["llm"] is True
+    assert body["passages"] == 3
+
+
+def test_chat_answer_comes_with_its_sources(filled_kb):
+    llm = FakeLlm({"in_scope": True, "answerable": True, "answer": "Short answer.", "sources": [1]})
+    body = chat(make_client(filled_kb, llm), "placeholder alpha sugar?").json()
+    assert body["status"] == "ok"
+    assert body["text"] == "Short answer."
+    assert body["sources"] == [
+        {"title": "Alpha", "organisation": "Test org", "date": "2026", "url": ""}
+    ]
+    # The LLM received the passages and the profile, never a name or an id.
+    assert "placeholder alpha sugar text for tests" in llm.prompts[0]
+    assert "ALLERGIES (must always be avoided): eggs" in llm.prompts[0]
+
+
+def test_medication_question_is_refused_without_calling_the_llm(filled_kb):
+    llm = FakeLlm()  # would fail if called
+    body = chat(make_client(filled_kb, llm), "Which dose of metformin?").json()
+    assert body["status"] == "refused"
+    assert "doctor" in body["text"]
+    assert body["sources"] == []
+
+
+def test_no_relevant_passage_means_no_answer(filled_kb):
+    llm = FakeLlm()
+    body = chat(make_client(filled_kb, llm), "football match tonight").json()
+    assert body["status"] == "no_source"
+    assert llm.prompts == []  # the LLM is not even asked
+
+
+def test_answer_without_valid_source_is_rejected(filled_kb):
+    llm = FakeLlm({"in_scope": True, "answerable": True, "answer": "Invented.", "sources": [9]})
+    body = chat(make_client(filled_kb, llm), "placeholder alpha sugar?").json()
+    assert body["status"] == "no_source"
+    assert "Invented" not in body["text"]
+
+
+def test_llm_saying_not_answerable_gives_no_source(filled_kb):
+    llm = FakeLlm({"in_scope": True, "answerable": False, "answer": "", "sources": []})
+    assert chat(make_client(filled_kb, llm), "placeholder alpha?").json()["status"] == "no_source"
+
+
+def test_llm_saying_out_of_scope_gives_a_refusal(filled_kb):
+    llm = FakeLlm({"in_scope": False, "answerable": False, "answer": "", "sources": []})
+    assert chat(make_client(filled_kb, llm), "placeholder alpha?").json()["status"] == "refused"
+
+
+def test_answer_mentioning_a_drug_is_replaced_by_a_refusal(filled_kb):
+    llm = FakeLlm({"in_scope": True, "answerable": True,
+                   "answer": "Take metformin with the meal.", "sources": [1]})
+    body = chat(make_client(filled_kb, llm), "placeholder alpha sugar?").json()
+    assert body["status"] == "refused"
+    assert "metformin" not in body["text"]
+
+
+def test_chat_with_a_product_as_context(filled_kb):
+    llm = FakeLlm({"in_scope": True, "answerable": True, "answer": "Ok.", "sources": [1]})
+    chat(make_client(filled_kb, llm), "Is it fine?", product=PRODUCT)
+    assert "Product the user is looking at" in llm.prompts[0]
+
+
+def test_explain_returns_summary_points_and_sources(filled_kb):
+    llm = FakeLlm({"answerable": True, "summary": "Summary.", "positives": ["a"],
+                   "cautions": ["b", "c", "d", "e"], "sources": [1]})
+    client = make_client(filled_kb, llm)
+    body = client.post("/explain", json={"profile": PROFILE, "product": PRODUCT}).json()
+    assert body["status"] == "ok"
+    assert body["text"] == "Summary."
+    assert body["positives"] == ["a"]
+    assert len(body["cautions"]) == 3
+    assert body["sources"][0]["title"] == "Alpha"
+
+
+def test_explain_for_an_ingredient_photo(filled_kb):
+    llm = FakeLlm({"answerable": True, "summary": "S.", "sources": [1]})
+    client = make_client(filled_kb, llm)
+    photo = {"ingredients": "placeholder alpha sugar"}
+    assert client.post("/explain", json={"profile": PROFILE, "product": photo}).json()["status"] == "ok"
+
+
+def test_alternatives_with_an_allergen_are_removed(filled_kb):
+    llm = FakeLlm({"answerable": True, "sources": [1], "alternatives": [
+        {"name": "Boiled eggs", "why": "x"},
+        {"name": "Lentils", "why": "y"},
+    ]})
+    client = make_client(filled_kb, llm)
+    body = client.post("/alternatives", json={"profile": PROFILE, "product": PRODUCT}).json()
+    assert body["status"] == "ok"
+    assert [a["name"] for a in body["alternatives"]] == ["Lentils"]
+
+
+def test_alternatives_all_unsafe(filled_kb):
+    llm = FakeLlm({"answerable": True, "sources": [1], "alternatives": [{"name": "Omelette"}]})
+    client = make_client(filled_kb, llm)
+    body = client.post("/alternatives", json={"profile": PROFILE, "product": PRODUCT}).json()
+    assert body["status"] == "unsafe"
+    assert body["alternatives"] == []
+
+
+def meal_plan(foods):
+    return {"answerable": True, "title": "Day", "sources": [1], "meals": [
+        {"meal": "breakfast", "foods": foods, "kcal": 400, "protein": 20, "carbs": 50, "fat": 10},
+    ]}
+
+
+def test_meal_plan_with_an_allergen_is_asked_again(filled_kb):
+    llm = FakeLlm(meal_plan(["2 eggs"]), meal_plan(["Lentil soup"]))
+    # The fake embedder can't match a meal-plan query: accept every passage.
+    client = make_client(filled_kb, llm, min_relevance=0.0)
+    targets = {"kcal": 1800, "protein": 90, "carbs": 200, "fat": 60}
+    body = client.post("/meal-plan", json={"profile": PROFILE, "targets": targets}).json()
+    assert body["status"] == "ok"
+    assert body["meals"][0]["foods"] == ["Lentil soup"]
+    assert len(llm.prompts) == 2
+
+
+def test_meal_plan_still_unsafe_after_three_tries(filled_kb):
+    llm = FakeLlm(*[meal_plan(["Omelette"])] * 3)
+    client = make_client(filled_kb, llm, min_relevance=0.0)
+    targets = {"kcal": 1800, "protein": 90, "carbs": 200, "fat": 60}
+    body = client.post("/meal-plan", json={"profile": PROFILE, "targets": targets}).json()
+    assert body["status"] == "unsafe"
+    assert body["meals"] == []
+
+
+def test_llm_down_gives_503(filled_kb):
+    llm = FakeLlm(LlmError("down"))
+    response = chat(make_client(filled_kb, llm), "placeholder alpha sugar?")
+    assert response.status_code == 503
+
+
+@pytest.mark.parametrize("key, status", [(None, 401), ("wrong", 401), ("secret", 200)])
+def test_api_key_is_checked_when_set(filled_kb, key, status):
+    llm = FakeLlm({"in_scope": True, "answerable": True, "answer": "Ok.", "sources": [1]})
+    client = make_client(filled_kb, llm, api_key="secret")
+    headers = {"X-API-Key": key} if key else {}
+    response = client.post(
+        "/chat", json={"profile": PROFILE, "question": "placeholder alpha?"}, headers=headers
+    )
+    assert response.status_code == status
+
+
+def test_unknown_disease_or_personal_fields_are_rejected(filled_kb):
+    client = make_client(filled_kb, FakeLlm())
+    bad = {"profile": {**PROFILE, "diseases": ["thyroid"]}, "question": "x"}
+    assert client.post("/chat", json=bad).status_code == 422

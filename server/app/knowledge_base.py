@@ -1,0 +1,164 @@
+"""The knowledge base: passages of the reference documents, indexed in ChromaDB.
+
+Each passage is stored with:
+  - its text and its vector (from the embedding model),
+  - its metadata: source file, title, organisation, date, url, language,
+    and the diseases it concerns.
+The metadata lets us cite the source (BF12) and filter the search by
+disease and by language (cahier, section 9).
+
+ChromaDB metadata values must be simple (text, number, true/false), so a
+disease list is stored as one true/false flag per disease:
+    d_diabetes=True, d_hypertension=False, d_cholesterol=True
+"""
+
+from collections.abc import Callable
+from dataclasses import dataclass
+
+import chromadb
+from chromadb.config import Settings as ChromaSettings
+
+DISEASES = ("diabetes", "hypertension", "cholesterol")
+
+# A function that turns texts into vectors (OllamaClient.embed, or a fake one in tests).
+Embedder = Callable[[list[str]], list[list[float]]]
+
+
+@dataclass
+class Passage:
+    id: str
+    text: str
+    source: str  # file name in server/knowledge
+    title: str
+    organisation: str
+    date: str
+    url: str
+    language: str
+    relevance: float  # 0..1, 1 = same meaning as the question
+
+
+class KnowledgeBase:
+    COLLECTION = "scanwise_knowledge"
+
+    def __init__(self, chroma_dir: str, embed: Embedder):
+        self.embed = embed
+        # anonymized_telemetry=False: ChromaDB sends nothing outside.
+        client = chromadb.PersistentClient(
+            path=chroma_dir, settings=ChromaSettings(anonymized_telemetry=False)
+        )
+        # Cosine distance: 0 = same direction (same meaning), 1 = unrelated.
+        # embedding_function=None: we always give the vectors ourselves.
+        self.collection = client.get_or_create_collection(
+            self.COLLECTION,
+            configuration={"hnsw": {"space": "cosine"}},
+            embedding_function=None,
+        )
+
+    def count(self) -> int:
+        return self.collection.count()
+
+    def sources(self) -> set[str]:
+        """The source files that have passages in the base."""
+        metadatas = self.collection.get(include=["metadatas"])["metadatas"] or []
+        return {m["source"] for m in metadatas}
+
+    def add_document(self, source: str, passages: list[str], meta: dict) -> int:
+        """Indexes one document. Its old passages are removed first, so
+        running the ingestion again UPDATES the document (BF22)."""
+        self.remove_document(source)
+        if not passages:
+            return 0
+        diseases = meta["diseases"]
+        metadata = {
+            "source": source,
+            "title": meta["title"],
+            "organisation": meta["organisation"],
+            "date": meta["date"],
+            "url": meta.get("url", ""),
+            "language": meta["language"],
+            "diseases": ",".join(diseases),
+            **{f"d_{d}": d in diseases for d in DISEASES},
+        }
+        self.collection.add(
+            ids=[f"{source}#{i}" for i in range(len(passages))],
+            documents=passages,
+            embeddings=self.embed(passages),
+            metadatas=[metadata] * len(passages),
+        )
+        return len(passages)
+
+    def remove_document(self, source: str) -> None:
+        self.collection.delete(where={"source": source})
+
+    def search(
+        self,
+        query: str,
+        diseases: list[str],
+        language: str,
+        top_k: int,
+        min_relevance: float,
+    ) -> list[Passage]:
+        """The most relevant passages for this query.
+
+        1. Only passages about the user's diseases (all three if none given).
+        2. Passages in the user's language first; if there are none,
+           passages in any language (the LLM answers in the user's language).
+        3. Passages below `min_relevance` are dropped: an empty list means
+           "the knowledge base does not know", and the server says so.
+        """
+        if self.count() == 0:
+            return []
+        vector = self.embed([query])[0]
+        disease_filter = _disease_filter(diseases)
+        for language_filter in ({"language": language}, None):
+            where = _combine(disease_filter, language_filter)
+            passages = self._query(vector, where, top_k)
+            relevant = [p for p in passages if p.relevance >= min_relevance]
+            if relevant:
+                return relevant
+        return []
+
+    def _query(self, vector: list[float], where: dict | None, top_k: int) -> list[Passage]:
+        result = self.collection.query(
+            query_embeddings=[vector],
+            n_results=top_k,
+            where=where,
+            include=["documents", "metadatas", "distances"],
+        )
+        passages = []
+        for pid, text, meta, distance in zip(
+            result["ids"][0],
+            result["documents"][0],
+            result["metadatas"][0],
+            result["distances"][0],
+        ):
+            passages.append(
+                Passage(
+                    id=pid,
+                    text=text,
+                    source=meta["source"],
+                    title=meta["title"],
+                    organisation=meta["organisation"],
+                    date=meta["date"],
+                    url=meta.get("url", ""),
+                    language=meta["language"],
+                    # cosine distance 0..2 -> relevance 1..-1
+                    relevance=round(1 - distance, 4),
+                )
+            )
+        return passages
+
+
+def _disease_filter(diseases: list[str]) -> dict | None:
+    """{"d_diabetes": True} or {"$or": [...]} for several diseases."""
+    conditions = [{f"d_{d}": True} for d in dict.fromkeys(diseases) if d in DISEASES]
+    if not conditions:
+        return None  # no disease in the profile: all passages
+    return conditions[0] if len(conditions) == 1 else {"$or": conditions}
+
+
+def _combine(a: dict | None, b: dict | None) -> dict | None:
+    """ChromaDB wants "$and" to join two conditions."""
+    if a and b:
+        return {"$and": [a, b]}
+    return a or b
