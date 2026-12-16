@@ -8,7 +8,7 @@ import 'supabase_service.dart';
 /// [barcode] = the product the chat is about, or null for the general
 /// nutrition chat (BF13). AI answers are saved with their sources.
 class ChatHistoryService {
-  /// Previous messages of this chat, oldest first.
+  /// Previous messages of this chat (the last 50), oldest first.
   static Future<List<ChatMessage>> load(String? barcode) async {
     final uid = SupabaseService.userId;
     if (uid == null) return [];
@@ -21,20 +21,26 @@ class ChatHistoryService {
           await (barcode == null
                   ? query.isFilter('barcode', null)
                   : query.eq('barcode', barcode))
-              .order('created_at')
+              // Supabase sorts newest first by default: we take the
+              // 50 newest, then put them back in reading order below.
+              .order('created_at', ascending: false)
               .limit(50);
-      return [
-        for (final row in rows)
-          ChatMessage(
-            row['content'] as String,
-            fromUser: row['role'] == 'user',
-            sources: AiSource.listFrom(row['sources']),
-          ),
-      ];
+      return fromRows(rows);
     } catch (_) {
       return []; // offline, or supabase/schema.sql not run yet
     }
   }
+
+  /// Rows as loaded (newest first) -> messages in reading order
+  /// (oldest first). Public for the tests.
+  static List<ChatMessage> fromRows(List<Map<String, dynamic>> rows) => [
+    for (final row in rows.reversed)
+      ChatMessage(
+        row['content'] as String,
+        fromUser: row['role'] == 'user',
+        sources: AiSource.listFrom(row['sources']),
+      ),
+  ];
 
   static Future<void> save(String? barcode, ChatMessage message) async {
     final uid = SupabaseService.userId;
