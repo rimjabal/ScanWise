@@ -1,12 +1,10 @@
 import 'dart:io';
-import 'dart:math';
 
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../l10n/app_localizations.dart';
 import '../l10n/l10n_helpers.dart';
-import '../models/additive.dart';
 import '../models/ai_results.dart';
 import '../models/score_level.dart';
 import '../models/score_result.dart';
@@ -19,13 +17,17 @@ import '../theme.dart';
 import '../widgets/additives_section.dart';
 import '../widgets/ai_insight_card.dart';
 import '../widgets/effects/score_gauge.dart';
+import '../widgets/medical_disclaimer.dart';
 import '../widgets/profile_warning_banner.dart';
 import '../widgets/section_title.dart';
+import '../widgets/sources_list.dart';
 
 /// For products without a barcode (or not found):
 /// 1. take a photo of the ingredient list (image_picker),
 /// 2. read the text on the phone (ML Kit OCR),
-/// 3. Gemini estimates a score. Offline: local estimate from E-numbers.
+/// 3. our coded rules estimate the score on the phone (E-numbers, profile),
+/// 4. the AI server explains it, with its sources (when reachable).
+/// The AI never gives the score: rules decide, the AI explains.
 class IngredientPhotoScreen extends StatefulWidget {
   const IngredientPhotoScreen({super.key});
 
@@ -37,9 +39,9 @@ class _IngredientPhotoScreenState extends State<IngredientPhotoScreen> {
   final _text = TextEditingController();
   File? _image;
   bool _reading = false; // OCR running
-  bool _analyzing = false; // Gemini running
+  bool _analyzing = false; // waiting for the AI server
   ScoreResult? _local; // local estimate (always computed)
-  IngredientAnalysis? _ai; // Gemini result (null = unavailable)
+  IngredientAnalysis? _ai; // AI explanation (null = unavailable)
 
   @override
   void dispose() {
@@ -96,15 +98,15 @@ class _IngredientPhotoScreenState extends State<IngredientPhotoScreen> {
       _analyzing = false;
     });
 
-    // Save it in the history (source = 'photo'). Same rule as everywhere:
-    // a profile conflict caps "Your score" at 15.
+    // Save it in the history (source = 'photo'), with the scores of our
+    // own rules (a profile conflict already capped "Your score" at 15).
     final local = _local!;
-    final general = ai?.score ?? local.general;
-    final personal = ai == null
-        ? local.personal
-        : (local.hasConflict ? min(general, 15) : general);
     final name = AppLocalizations.of(context).photoScanName;
-    await StorageService.instance.addPhotoScan(name, general, personal);
+    await StorageService.instance.addPhotoScan(
+      name,
+      local.general,
+      local.personal,
+    );
   }
 
   @override
@@ -172,16 +174,21 @@ class _IngredientPhotoScreenState extends State<IngredientPhotoScreen> {
   }
 
   List<Widget> _results(AppLocalizations t, ThemeData theme) {
-    // Gemini's estimate when available, otherwise our local estimate.
-    final score = _ai?.score ?? _local!.general;
+    // Always our own estimate (coded rules), never the AI's.
+    final score = _local!.general;
     final level = ScoreLevel.fromScore(score);
-    final List<Additive> ingredients = _ai?.ingredients ?? _local!.additives;
+    final ingredients = _local!.additives;
+
+    Widget point(String text, Color color) => Padding(
+      padding: const EdgeInsets.only(top: 8),
+      child: Text(
+        '· $text',
+        style: theme.textTheme.bodyMedium?.copyWith(color: color),
+      ),
+    );
 
     return [
-      SectionTitle(
-        t.estimatedScore,
-        trailing: _ai != null ? 'Gemini' : t.local,
-      ),
+      SectionTitle(t.estimatedScore, trailing: t.local),
       Row(
         children: [
           ScoreGauge(
@@ -221,19 +228,15 @@ class _IngredientPhotoScreenState extends State<IngredientPhotoScreen> {
       else if (_ai == null)
         AiUnavailableNote(text: t.aiUnavailableLocal)
       else ...[
+        SectionTitle(t.aiAnalysis, trailing: t.aiBadge),
         Text(_ai!.summary, style: theme.textTheme.bodyLarge),
-        for (final w in _ai!.warnings)
-          Padding(
-            padding: const EdgeInsets.only(top: 8),
-            child: Text(
-              '· $w',
-              style: theme.textTheme.bodyMedium?.copyWith(color: AppColors.bad),
-            ),
-          ),
+        for (final p in _ai!.positives) point(p, AppColors.excellent),
+        for (final c in _ai!.cautions) point(c, AppColors.bad),
+        SourcesList(sources: _ai!.sources),
+        const MedicalDisclaimer(),
       ],
       SectionTitle(t.ingredientsToWatch, trailing: '${ingredients.length}'),
-      // The AI's ingredient names have no E-number code to show.
-      AdditivesSection(additives: ingredients, showCodes: _ai == null),
+      AdditivesSection(additives: ingredients),
     ];
   }
 }

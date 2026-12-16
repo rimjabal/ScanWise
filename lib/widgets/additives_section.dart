@@ -11,14 +11,7 @@ import '../theme.dart';
 class AdditivesSection extends StatelessWidget {
   final List<Additive> additives;
 
-  /// Shows the E-number ("E330") under the name.
-  final bool showCodes;
-
-  const AdditivesSection({
-    super.key,
-    required this.additives,
-    this.showCodes = true,
-  });
+  const AdditivesSection({super.key, required this.additives});
 
   @override
   Widget build(BuildContext context) {
@@ -45,9 +38,10 @@ class AdditivesSection extends StatelessWidget {
               color: AppColors.forRisk(a.risk),
             ),
             title: Text(a.name),
-            subtitle: showCodes
-                ? Text(a.code.toUpperCase(), style: AppTheme.mono(size: 12))
-                : null,
+            subtitle: Text(
+              a.code.toUpperCase(),
+              style: AppTheme.mono(size: 12),
+            ),
             trailing: Text(
               riskLabel(t, a.risk),
               style: theme.textTheme.labelMedium?.copyWith(

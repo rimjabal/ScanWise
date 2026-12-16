@@ -389,16 +389,22 @@ class AppLocalizationsFr extends AppLocalizations {
   String get aiThinking => 'L\'IA lit l\'étiquette…';
 
   @override
+  String get sourcesTitle => 'Sources';
+
+  @override
+  String get aiBadge => 'IA ScanWise';
+
+  @override
   String get aiUnavailable =>
       'IA indisponible. Le score ci-dessus est calculé sur votre téléphone avec notre formule.';
 
   @override
   String get aiUnavailableChat =>
-      'IA indisponible pour le moment (pas d\'internet ou pas de clé API). Consultez le score et les additifs sur la fiche produit.';
+      'IA indisponible pour le moment (pas d\'internet, ou le serveur IA ScanWise est injoignable). Les scores et les alertes allergies fonctionnent toujours sur votre téléphone.';
 
   @override
   String get aiUnavailableLocal =>
-      'IA indisponible : estimation basée uniquement sur les additifs (E…) trouvés dans le texte.';
+      'IA indisponible : pas d\'explication pour le moment. L\'estimation ci-dessus utilise seulement les additifs (E…) trouvés dans le texte.';
 
   @override
   String get chatTitle => 'Posez votre question.';
@@ -869,7 +875,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get aiUnavailableMealPlan =>
-      'IA indisponible : les menus nécessitent internet et une clé Gemini. Vos objectifs ci-dessus restent valables.';
+      'IA indisponible : les menus nécessitent le serveur IA ScanWise. Vos objectifs ci-dessus restent valables.';
 
   @override
   String get mealPlanSaved => 'Menu enregistré';

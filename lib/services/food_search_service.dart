@@ -4,7 +4,6 @@ import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
 
 import '../models/food_item.dart';
-import 'ai_service.dart';
 
 /// What the user typed, split into a food name and a quantity.
 /// "2 eggs" -> name "eggs", count 2 · "150 g riz" -> name "riz", grams 150
@@ -25,7 +24,8 @@ class FoodSearchResult {
 /// "Type eggs -> see carbs and protein". Sources, in this order:
 ///  1. our local file assets/data/foods.json (instant, offline)
 ///  2. Open Food Facts text search (online)
-///  3. a Gemini estimate (online, shown as "Estimated by AI")
+/// The AI never invents nutrition values: if neither source knows the
+/// food, we say "not found".
 class FoodSearchService {
   static List<FoodItem>? _local;
 
@@ -50,8 +50,6 @@ class FoodSearchService {
     }
     final off = await _searchOpenFoodFacts(name, lang);
     if (off != null) return FoodSearchResult(off);
-    final ai = await AiService.estimateFood(name);
-    if (ai != null) return FoodSearchResult(ai);
     return null;
   }
 

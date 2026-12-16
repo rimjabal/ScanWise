@@ -384,16 +384,22 @@ class AppLocalizationsAr extends AppLocalizations {
   String get aiThinking => 'الذكاء الاصطناعي يقرأ الملصق…';
 
   @override
+  String get sourcesTitle => 'المصادر';
+
+  @override
+  String get aiBadge => 'ذكاء ScanWise';
+
+  @override
   String get aiUnavailable =>
       'الذكاء الاصطناعي غير متاح. التقييم أعلاه محسوب على هاتفك بصيغتنا الخاصة.';
 
   @override
   String get aiUnavailableChat =>
-      'الذكاء الاصطناعي غير متاح حالياً (لا إنترنت أو لا مفتاح API). اطلع على التقييم والمضافات في صفحة المنتج.';
+      'الذكاء الاصطناعي غير متاح حالياً (لا إنترنت، أو تعذّر الوصول إلى خادم ScanWise للذكاء الاصطناعي). التقييمات وتنبيهات الحساسية تعمل دائماً على هاتفك.';
 
   @override
   String get aiUnavailableLocal =>
-      'الذكاء الاصطناعي غير متاح: تقدير مبني فقط على المضافات (E…) الموجودة في النص.';
+      'الذكاء الاصطناعي غير متاح: لا يوجد شرح حالياً. التقدير أعلاه يعتمد فقط على المضافات (E…) الموجودة في النص.';
 
   @override
   String get chatTitle => 'اسأل ما تشاء.';
@@ -849,7 +855,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get aiUnavailableMealPlan =>
-      'الذكاء الاصطناعي غير متاح: الخطط تحتاج إلى الإنترنت ومفتاح Gemini. أهدافك أعلاه تبقى صالحة.';
+      'الذكاء الاصطناعي غير متاح: الخطط تحتاج إلى خادم ScanWise للذكاء الاصطناعي. أهدافك أعلاه تبقى صالحة.';
 
   @override
   String get mealPlanSaved => 'تم حفظ الخطة';

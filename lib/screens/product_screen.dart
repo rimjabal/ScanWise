@@ -49,7 +49,7 @@ class _ProductScreenState extends State<ProductScreen> {
   bool _revealed = false; // true when the flip is finished
   bool _favorite = false;
   int _shakeTrigger = 0;
-  ProductInsight? _insight; // Gemini explanation (null = unavailable)
+  ProductInsight? _insight; // AI explanation (null = unavailable)
   bool _aiLoading = true;
 
   final _profile = ProfileService.instance.current;
@@ -108,8 +108,8 @@ class _ProductScreenState extends State<ProductScreen> {
     _loadAi(product, score);
   }
 
-  /// Asks Gemini in the background. The score is already shown: if the AI
-  /// doesn't answer (offline, no key), we just show "AI unavailable".
+  /// Asks the AI server in the background. The score is already shown: if the AI
+  /// doesn't answer (offline, server down), we just show "AI unavailable".
   Future<void> _loadAi(Product product, ScoreResult score) async {
     final insight = await AiService.analyzeProduct(product, score, _profile);
     if (!mounted) return;
@@ -260,7 +260,7 @@ class _ProductScreenState extends State<ProductScreen> {
         const MedicalDisclaimer(),
       SectionTitle(t.howWeScored, trailing: '60 · 30 · 10'),
       ScoreBreakdown(score: score),
-      SectionTitle(t.aiAnalysis, trailing: 'Gemini'),
+      SectionTitle(t.aiAnalysis, trailing: t.aiBadge),
       AiInsightCard(insight: _insight, loading: _aiLoading),
       SectionTitle(t.nutrition, trailing: t.per100g),
       NutritionSection(n: product.nutriments),

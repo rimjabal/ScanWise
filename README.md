@@ -2,7 +2,9 @@
 
 **© 2026 · Made by Rim Jabal**
 
-ScanWise is a Flutter app for Android and iOS that works like Yuka. You scan the barcode of a food or cosmetic product and get a health score from 0 to 100, an explanation of that score, and healthier alternatives. It also gives a personal score based on your diet and health profile, and it was built with Moroccan users in mind.
+ScanWise is a Flutter app for Android and iOS for people with **type 2 diabetes, high blood pressure or high cholesterol**. You scan the barcode of a food product and get a health score from 0 to 100, a personal score adapted to your disease and diet, allergy alerts, an explanation backed by cited sources, and healthier alternatives. It was built with Moroccan users in mind.
+
+The system has two parts: this **mobile app**, which computes every score and alert on the phone with coded rules, and the **ScanWise AI server** ([`server/`](server/README.md)), an open-source model hosted by the team that answers only from a validated knowledge base and always cites its sources. No data is sent to an external AI service.
 
 University lab project. The code is meant to be simple and easy to read: state is handled with `setState` plus a few small services, and each widget lives in its own file.
 
@@ -20,7 +22,7 @@ University lab project. The code is meant to be simple and easy to read: state i
 git clone <your-repo-url> scanwise
 cd scanwise
 flutter pub get          # also generates the translations (lib/l10n)
-cp .env.example .env     # then add your Supabase and Gemini keys (see below)
+cp .env.example .env     # then add your Supabase keys and the AI server address (see below)
 flutter run
 ```
 
@@ -57,18 +59,21 @@ ScanWise uses [Supabase](https://supabase.com) for sign-up and login, the user p
 - **Profile:** a copy is kept on the phone, so "Your score" still works offline.
 - **Chat:** messages are saved in `chat_messages` when online, and reloaded next time you open the chat for that product.
 
-### Adding the Gemini API key
-1. Go to **https://aistudio.google.com/apikey** and create a free key.
-2. Open the `.env` file at the project root and paste the key:
-   ```
-   GEMINI_API_KEY=your_key_here
-   GEMINI_MODEL=gemini-3.5-flash-lite
-   ```
-3. Restart the app with a full restart, not a hot reload. `.env` is bundled as an asset, so a hot reload doesn't pick up the change.
+### Connecting the ScanWise AI server
+The AI (explanations, chat, alternatives, meal plans) comes from the team's own server, in the [`server/`](server/README.md) folder. There is no API key to buy and no external AI service.
 
-`.env` is listed in `.gitignore`, so the keys are never committed. If the key is empty or you are offline, the app still works. The score is computed on the phone, and the AI sections show "AI unavailable".
+1. Install and start the server on a PC by following [`server/README.md`](server/README.md) (Python, Ollama, then `python ingest.py` and `uvicorn app.main:app --host 0.0.0.0 --port 8000`).
+2. Find the PC's address on the Wi-Fi with `ipconfig` (for example `192.168.1.20`). The phone must be on the same Wi-Fi.
+3. Put the address in the app's `.env`:
+   ```
+   RAG_SERVER_URL=http://192.168.1.20:8000
+   RAG_SERVER_KEY=          # only if the server sets RAG_SERVER_KEY
+   ```
+4. Do a full restart of the app (not a hot reload): `.env` is bundled as an asset.
 
-To use a different Gemini model, change `GEMINI_MODEL`. Any model that supports `generateContent` works. The default, `gemini-3.5-flash-lite`, answers in about 2 seconds. Bigger models can take more than 30 seconds when Google's servers are busy. If the main model is overloaded (HTTP 429/503) or takes more than 25 s, the app automatically retries with `gemini-2.5-flash`.
+`.env` is listed in `.gitignore`, so it is never committed. If `RAG_SERVER_URL` is empty, the server is off or you are offline, the app still works: scores and allergy alerts are computed on the phone, and the AI sections show "AI unavailable".
+
+The app sends the server only your diseases, allergies, diets, language and the product, never your name, email or account id. Every AI answer shows its **sources** (document, organisation, date) and the "Not medical advice" note.
 
 ### iOS only
 ```bash
@@ -94,15 +99,15 @@ The minimum iOS version is **15.5**, because ML Kit requires it. This is already
 | Microphone (speech_to_text) | `screens/chat_screen.dart` |
 | GPS (geolocator) and map (flutter_map with OpenStreetMap, no key) | `services/location_service.dart`, `screens/stores_map_screen.dart` |
 | Gyroscope (sensors_plus) | `widgets/effects/gyro_tilt.dart` |
-| Gemini over HTTP, JSON-only answers | `services/ai_service.dart` |
+| AI server client (explanations, chat, alternatives, meal plans, with sources) | `services/ai_service.dart`, `widgets/sources_list.dart`, `server/` |
 | History and favorites (sqflite cache, synced to Supabase) | `services/storage_service.dart`, `services/cloud_sync_service.dart` |
 | Chat history (Supabase) | `services/chat_history_service.dart` |
-| Health conditions: hypertension, high cholesterol, thyroid | `services/personal_score_service.dart` (one function per condition) |
+| Health conditions: type 2 diabetes, hypertension, high cholesterol | `services/personal_score_service.dart` (one function per condition) |
 | 14 allergens + custom allergies (red / amber banners, score 0) | `models/allergen.dart`, `widgets/allergy_banner.dart` |
-| Food search: local table, then Open Food Facts, then a Gemini estimate | `services/food_search_service.dart`, `screens/food_search_screen.dart`, `assets/data/foods.json` |
+| Food search: local table, then Open Food Facts | `services/food_search_service.dart`, `screens/food_search_screen.dart`, `assets/data/foods.json` |
 | Gym calculator: BMR, TDEE, macros, BMI, weight timeline | `services/nutrition_calc_service.dart`, `screens/gym_screen.dart` |
 | AI meal plan (Moroccan foods, allergy-safe) + daily tracker + weight chart (fl_chart) | `screens/meal_plan_screen.dart`, `widgets/daily_tracker_card.dart`, `widgets/weight_progress_card.dart` |
-| "Not medical advice" note + no medication advice from the AI | `widgets/medical_disclaimer.dart`, system prompt in `services/ai_service.dart` |
+| "Not medical advice" note + no diagnosis or medication advice from the AI | `widgets/medical_disclaimer.dart`, `server/app/guardrails.py` |
 | FR / EN / AR with full RTL | `lib/l10n/*.arb` |
 
 ### Screens
@@ -176,17 +181,18 @@ Example: man, 25 years, 180 cm, 80 kg, moderate activity, goal "lose" gives BMR 
 ### Food search
 "2 eggs", "150 g riz", "٢٠٠ غ أرز" or a spoken sentence: the app splits the food name from the quantity, then looks in:
 1. `assets/data/foods.json`: **151 common foods** (CIQUAL / USDA values per 100 g) including Moroccan dishes (harira, msemen, baghrir, tajines, couscous, pastilla, bissara, amlou, raib, chebakia…), with names in FR/EN/AR, darija spellings and the weight of 1 piece (egg = 50 g),
-2. Open Food Facts text search,
-3. a Gemini estimate, clearly labelled **"Estimated by AI"**.
+2. Open Food Facts text search.
+
+If neither knows the food, the app says so: the AI never invents nutrition values.
 
 The numbers update live with the quantity slider. The same allergy and health rules as the scanner run on the food, and "Add to today" saves it in `food_logs`. The Gym screen compares the day's total with your targets.
 
 ### Meal plans
-Gemini builds breakfast, lunch, snack and dinner to match your targets (within 5 %), respecting your allergies and conditions and preferring local foods. **Safety net:** the app checks the foods of every plan against your allergies itself, regenerates up to 2 times if needed, and shows a red banner if an allergen is still there. Plans can be regenerated and saved (`meal_plans`).
+The AI server builds breakfast, lunch, snack and dinner to match your targets, from its knowledge base, respecting your allergies, diseases and diets and preferring local foods. The plan shows its sources. **Safety net:** the app checks the foods of every plan against your allergies itself, regenerates up to 2 times if needed, and shows a red banner if an allergen is still there. Plans can be regenerated and saved (`meal_plans`).
 
 ### Safety
 - A **"Not medical advice — consult a doctor"** note appears under health warnings, the calculator and meal plans.
-- Gemini's system prompt forbids any medication or treatment advice. If the user asks about treatment, the AI redirects them to a doctor or pharmacist.
+- The AI server refuses diagnosis, medication, dose and out-of-scope questions with coded rules and sends the user to a doctor. An answer without a cited source is never shown.
 
 ### Local data
 - `assets/data/additives.json`: about 90 E-numbers, each with a risk level and a short explanation in EN/FR/AR.
@@ -200,13 +206,13 @@ Unit tests (`flutter test`, 49 tests): score formula, health conditions and alle
 
 | Situation | What happens |
 |---|---|
-| Online with a key | The score is computed locally, then Gemini adds an explanation, healthier ideas and the chat. |
-| No key, or offline | The local score is shown, and the AI sections say "AI unavailable". |
+| AI server reachable | The score is computed locally, then the server adds an explanation, healthier ideas and the chat, each with its sources. |
+| No server address, server off, or offline | The local score and alerts are shown, and the AI sections say "AI unavailable". |
 | Offline, product scanned before | The product is loaded from the SQLite cache and marked "Offline: saved copy". |
 | Offline scans and favorites | Saved in the local cache, then sent to Supabase when the phone is back online. |
-| Barcode not found | You are offered "Photograph the ingredients": OCR, then Gemini gives an **Estimated** score. Offline, the estimate uses only the E-numbers found in the text. |
+| Barcode not found | You are offered "Photograph the ingredients": OCR, then an **Estimated** score computed on the phone from the E-numbers and your profile; the AI server explains it when reachable. |
 
-Every Gemini request uses `responseMimeType: application/json` and includes a system instruction that asks for JSON only. As an extra safety step, the app keeps only the `{...}` part of the reply before decoding it.
+The server always answers JSON with `status`, `text` and `sources` (see [`server/README.md`](server/README.md)). If it is slower than 45 s (explanations) or 60 s (chat, meal plans), the app shows "AI unavailable".
 
 ## 5. Data sources (free, no key)
 - Food: Open Food Facts, `world.openfoodfacts.org/api/v2/product/{barcode}.json`
@@ -264,6 +270,7 @@ supabase/schema.sql    tables, RLS policies, trigger, avatars bucket
 - **"Too many attempts".** Supabase limits how many auth emails can be sent each hour on the free plan. Wait a little, or turn off email confirmation for testing.
 - **Fonts look plain the first time.** `google_fonts` downloads the fonts on first launch, so connect to the internet once.
 - **No supermarkets on the map.** The public OpenStreetMap servers are sometimes overloaded. The app tries Overpass, then Nominatim + Photon. If all of them fail it says so, so tap **Retry** a minute later.
-- **"AI unavailable" even when online.** Check `GEMINI_API_KEY` in `.env`, then do a full restart. If it still fails, the model name in `GEMINI_MODEL` may have been retired. Try a current one from https://ai.google.dev/gemini-api/docs/models.
+- **"AI unavailable" even when online.** Check `RAG_SERVER_URL` in `.env` (the PC's Wi-Fi address, not `localhost`), then do a full restart. Open `http://<address>:8000/health` in the phone's browser: if it doesn't load, the server is off, the phone is on another network, or the Windows firewall blocks Python. If `"llm": false`, start Ollama on the PC.
+- **The AI says it found no reliable information.** The knowledge base has no passage on that topic: add a document in `server/knowledge/` and run `python ingest.py`.
 - **No tilt effect.** The device has no gyroscope (an emulator, for example), or Reduce motion is on.
 - **Voice input does nothing on Android.** Make sure Google's speech services app is installed and enabled.

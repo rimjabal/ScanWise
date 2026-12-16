@@ -829,6 +829,18 @@ abstract class AppLocalizations {
   /// **'The AI is reading the label…'**
   String get aiThinking;
 
+  /// No description provided for @sourcesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sources'**
+  String get sourcesTitle;
+
+  /// No description provided for @aiBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'ScanWise AI'**
+  String get aiBadge;
+
   /// No description provided for @aiUnavailable.
   ///
   /// In en, this message translates to:
@@ -838,13 +850,13 @@ abstract class AppLocalizations {
   /// No description provided for @aiUnavailableChat.
   ///
   /// In en, this message translates to:
-  /// **'AI unavailable right now (no internet or no API key). Check the score and the additives on the product page.'**
+  /// **'AI unavailable right now (no internet, or the ScanWise AI server can\'t be reached). Scores and allergy alerts still work on your phone.'**
   String get aiUnavailableChat;
 
   /// No description provided for @aiUnavailableLocal.
   ///
   /// In en, this message translates to:
-  /// **'AI unavailable: estimate based only on the additives (E-numbers) found in the text.'**
+  /// **'AI unavailable: no explanation for now. The estimate above uses only the additives (E-numbers) found in the text.'**
   String get aiUnavailableLocal;
 
   /// No description provided for @chatTitle.
@@ -1702,7 +1714,7 @@ abstract class AppLocalizations {
   /// No description provided for @aiUnavailableMealPlan.
   ///
   /// In en, this message translates to:
-  /// **'AI unavailable: meal plans need internet and a Gemini key. Your targets above still work.'**
+  /// **'AI unavailable: meal plans need the ScanWise AI server. Your targets above still work.'**
   String get aiUnavailableMealPlan;
 
   /// No description provided for @mealPlanSaved.

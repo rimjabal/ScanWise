@@ -3,8 +3,11 @@ import 'package:flutter/material.dart';
 import '../l10n/app_localizations.dart';
 import '../models/ai_results.dart';
 import '../theme.dart';
+import 'medical_disclaimer.dart';
+import 'sources_list.dart';
 
-/// Shows Gemini's explanation, a loading line, or "AI unavailable".
+/// Shows the AI server's explanation with its sources, a loading line,
+/// or "AI unavailable".
 class AiInsightCard extends StatelessWidget {
   final ProductInsight? insight;
   final bool loading;
@@ -59,6 +62,8 @@ class AiInsightCard extends StatelessWidget {
         const SizedBox(height: 12),
         for (final p in insight!.positives) point(p, AppColors.excellent),
         for (final c in insight!.cautions) point(c, AppColors.poor),
+        SourcesList(sources: insight!.sources),
+        const MedicalDisclaimer(),
       ],
     );
   }

@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 
 import '../models/ai_results.dart';
+import 'sources_list.dart';
 
 /// One chat message. User messages: ink background, on the "end" side.
-/// Assistant messages: paper-colored card, on the "start" side.
+/// Assistant messages: paper-colored card, on the "start" side, with the
+/// sources of the answer under the text (BF12).
 /// (start/end automatically swap in Arabic / RTL.)
 class ChatBubble extends StatelessWidget {
   final ChatMessage message;
@@ -34,9 +36,15 @@ class ChatBubble extends StatelessWidget {
           color: background,
           borderRadius: BorderRadius.circular(8),
         ),
-        child: Text(
-          message.text,
-          style: theme.textTheme.bodyLarge?.copyWith(color: textColor),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              message.text,
+              style: theme.textTheme.bodyLarge?.copyWith(color: textColor),
+            ),
+            SourcesList(sources: message.sources, color: textColor),
+          ],
         ),
       ),
     );

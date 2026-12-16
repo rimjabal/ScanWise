@@ -385,16 +385,22 @@ class AppLocalizationsEn extends AppLocalizations {
   String get aiThinking => 'The AI is reading the label…';
 
   @override
+  String get sourcesTitle => 'Sources';
+
+  @override
+  String get aiBadge => 'ScanWise AI';
+
+  @override
   String get aiUnavailable =>
       'AI unavailable. The score above is computed on your phone with our own formula.';
 
   @override
   String get aiUnavailableChat =>
-      'AI unavailable right now (no internet or no API key). Check the score and the additives on the product page.';
+      'AI unavailable right now (no internet, or the ScanWise AI server can\'t be reached). Scores and allergy alerts still work on your phone.';
 
   @override
   String get aiUnavailableLocal =>
-      'AI unavailable: estimate based only on the additives (E-numbers) found in the text.';
+      'AI unavailable: no explanation for now. The estimate above uses only the additives (E-numbers) found in the text.';
 
   @override
   String get chatTitle => 'Ask anything.';
@@ -857,7 +863,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get aiUnavailableMealPlan =>
-      'AI unavailable: meal plans need internet and a Gemini key. Your targets above still work.';
+      'AI unavailable: meal plans need the ScanWise AI server. Your targets above still work.';
 
   @override
   String get mealPlanSaved => 'Meal plan saved';

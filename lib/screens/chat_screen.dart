@@ -11,9 +11,11 @@ import '../services/profile_service.dart';
 import '../services/score_service.dart';
 import '../services/settings_service.dart';
 import '../widgets/chat_bubble.dart';
+import '../widgets/medical_disclaimer.dart';
 
 /// Chat about one product. The user types or speaks (speech_to_text);
-/// Gemini answers using the product data + the user's profile.
+/// The ScanWise AI server answers from its knowledge base, with sources,
+/// using the product data + the user's health profile.
 class ChatScreen extends StatefulWidget {
   final Product product;
   const ChatScreen({super.key, required this.product});
@@ -28,7 +30,7 @@ class _ChatScreenState extends State<ChatScreen> {
   final _speech = SpeechToText();
   final List<ChatMessage> _messages = [];
   late final ScoreResult _score;
-  bool _waiting = false; // waiting for Gemini
+  bool _waiting = false; // waiting for the AI server
   bool _listening = false; // microphone on
 
   @override
@@ -78,7 +80,11 @@ class _ChatScreenState extends State<ChatScreen> {
       question,
     );
     if (!mounted) return;
-    final reply = ChatMessage(answer ?? t.aiUnavailableChat, fromUser: false);
+    final reply = ChatMessage(
+      answer?.text ?? t.aiUnavailableChat,
+      fromUser: false,
+      sources: answer?.sources ?? const [],
+    );
     setState(() {
       _messages.add(reply);
       _waiting = false;
@@ -104,11 +110,18 @@ class _ChatScreenState extends State<ChatScreen> {
       setState(() => _listening = false);
       return;
     }
+    final messenger = ScaffoldMessenger.of(context);
     final available = await _speech.initialize(
       onStatus: (status) {
         if (status == 'done' || status == 'notListening') {
           if (mounted) setState(() => _listening = false);
         }
+      },
+      // E.g. no offline voice pack for this language on the phone.
+      onError: (_) {
+        if (!mounted) return;
+        setState(() => _listening = false);
+        messenger.showSnackBar(SnackBar(content: Text(t.micUnavailable)));
       },
     );
     if (!mounted) return;
@@ -119,7 +132,12 @@ class _ChatScreenState extends State<ChatScreen> {
     }
     setState(() => _listening = true);
     await _speech.listen(
-      listenOptions: SpeechListenOptions(localeId: _speechLocale()),
+      // onDevice: the voice is recognized on the phone and never sent to
+      // an online speech service (confidentiality of health questions).
+      listenOptions: SpeechListenOptions(
+        localeId: _speechLocale(),
+        onDevice: true,
+      ),
       onResult: (result) {
         setState(() => _input.text = result.recognizedWords);
         if (result.finalResult) _send(result.recognizedWords);
@@ -175,6 +193,7 @@ class _ChatScreenState extends State<ChatScreen> {
                 Text(t.chatTitle, style: theme.textTheme.headlineMedium),
                 const SizedBox(height: 8),
                 Text(t.chatIntro, style: theme.textTheme.bodyMedium),
+                const MedicalDisclaimer(),
                 if (!AiService.isConfigured) ...[
                   const SizedBox(height: 8),
                   Text(t.aiUnavailable, style: theme.textTheme.bodySmall),

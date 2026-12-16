@@ -13,7 +13,7 @@ import 'effects/carousel_3d.dart';
 /// Healthier alternatives:
 ///  1. real products from Open Food Facts (same category, better score),
 ///     shown in a 3D carousel,
-///  2. ideas from Gemini (Moroccan products preferred), as a simple list,
+///  2. ideas from the AI server (Moroccan products preferred), as a list,
 ///  3. a link to the nearby stores map.
 class AlternativesSection extends StatefulWidget {
   final Product product;
