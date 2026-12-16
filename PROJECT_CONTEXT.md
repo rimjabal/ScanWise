@@ -6,7 +6,7 @@ You are joining an existing Flutter project called **ScanWise**. Read this whole
 
 ## 1. What the app is
 
-- A **mobile app (Android + iOS) for people with type 2 diabetes, hypertension or high cholesterol** — exactly these three diseases, per the cahier des charges (`docs/Cahier_De_Charge_ScanWise.pdf`). You scan a **food** barcode and get a **health score from 0 to 100**, a personal score, allergy alerts, an explanation with cited sources, and healthier alternatives. Cosmetics were removed.
+- A **mobile app (Android + iOS) for people with type 2 diabetes, hypertension or high cholesterol** — exactly these three diseases, per the cahier des charges (`docs/Cahier_De_Charge_ScanWise.pdf`). You scan a **food** barcode and get a **health score from 0 to 100**, a personal score, allergy alerts, an explanation with cited sources, and healthier alternatives.
 - Two parts: this **Flutter app** (scores and alerts computed on the phone) and the **ScanWise AI server** in `server/` (FastAPI + ChromaDB + Ollama, RAG over a validated knowledge base, always cites sources). No external AI service.
 - **University project** by **Rim Jabal and Yassine Jaabouk** (Morocco). The credit "Made by Rim Jabal & Yassine Jaabouk" is at the bottom of the Drawer and in the README.
 - **Moroccan focus:** UI in **French (default), English and Arabic (full RTL)**. Prefers local products and foods, and nearby stores (Marjane, Carrefour, BIM, Aswak Assalam).
