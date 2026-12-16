@@ -232,7 +232,8 @@ class _IngredientPhotoScreenState extends State<IngredientPhotoScreen> {
           ),
       ],
       SectionTitle(t.ingredientsToWatch, trailing: '${ingredients.length}'),
-      AdditivesSection(additives: ingredients, isCosmetic: _ai != null),
+      // The AI's ingredient names have no E-number code to show.
+      AdditivesSection(additives: ingredients, showCodes: _ai == null),
     ];
   }
 }

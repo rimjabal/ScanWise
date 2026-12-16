@@ -28,10 +28,10 @@ void main() {
       expect(profile.name, 'Rim Jabal');
       expect(profile.language, 'ar');
       expect(profile.initials, 'RJ');
+      // weight_loss is an old column: it is no longer read.
       expect(profile.tags, {
         DietTag.halal,
         DietTag.glutenFree,
-        DietTag.weightLoss,
         DietTag.hypertension,
       });
       // Known names -> allergens, the rest -> custom allergies.
@@ -44,16 +44,51 @@ void main() {
         id: 'abc',
         name: 'Rim',
         email: 'rim@example.com',
-        tags: {DietTag.lactoseIntolerant, DietTag.nutAllergy},
+        tags: {DietTag.lactoseIntolerant, DietTag.highCholesterol},
       );
       final row = profile.toRow();
 
       expect(row['full_name'], 'Rim');
       expect(row['lactose_intolerant'], isTrue);
-      expect(row['nut_allergy'], isTrue);
+      expect(row['high_cholesterol'], isTrue);
       expect(row['vegan'], isFalse);
-      // One column per diet/condition + full_name + language + allergies.
-      expect(row.length, DietTag.values.length + 3);
+      // The removed conditions are never written.
+      for (final old in ['pregnant', 'thyroid', 'athlete', 'weight_loss']) {
+        expect(row.containsKey(old), isFalse);
+      }
+      // One column per diet/condition + full_name + language + allergies
+      // + nut_allergy (always false, see the migration test).
+      expect(row.length, DietTag.values.length + 4);
+    });
+
+    test('old "nut allergy" becomes the peanuts + tree nuts allergens', () {
+      final profile = UserProfile.fromRow({
+        'id': 'abc',
+        'nut_allergy': true,
+        'allergies': ['eggs'],
+      }, email: 'rim@example.com');
+
+      expect(profile.allergies, {
+        Allergen.eggs,
+        Allergen.peanuts,
+        Allergen.nuts,
+      });
+      // Saving clears the old flag; the allergens keep the information.
+      final row = profile.toRow();
+      expect(row['nut_allergy'], isFalse);
+      expect(row['allergies'], containsAll(['peanuts', 'nuts']));
+    });
+
+    test('old pregnant / thyroid / athlete columns are ignored', () {
+      final profile = UserProfile.fromRow({
+        'id': 'abc',
+        'pregnant': true,
+        'thyroid': true,
+        'athlete': true,
+        'diabetic': true,
+      }, email: 'rim@example.com');
+
+      expect(profile.tags, {DietTag.diabetic});
     });
 
     test('the offline JSON copy gives back the same profile', () {

@@ -104,18 +104,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String get dietLactose => 'عدم تحمل اللاكتوز';
 
   @override
-  String get dietNutAllergy => 'حساسية المكسرات';
-
-  @override
-  String get dietPregnant => 'حامل';
-
-  @override
-  String get dietAthlete => 'رياضي';
-
-  @override
-  String get dietWeightLoss => 'إنقاص الوزن';
-
-  @override
   String get dietDiabeticHint => 'المنتجات السكرية تحصل على نقاط أقل';
 
   @override
@@ -132,19 +120,6 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get dietLactoseHint => 'تنبيه عند وجود الحليب';
-
-  @override
-  String get dietNutAllergyHint => 'تنبيه عند وجود المكسرات أو الفول السوداني';
-
-  @override
-  String get dietPregnantHint =>
-      'تنبيه عند وجود الكحول أو الكافيين أو مضافات خطرة';
-
-  @override
-  String get dietAthleteHint => 'مكافأة للمنتجات الغنية بالبروتين';
-
-  @override
-  String get dietWeightLossHint => 'المنتجات الغنية بالسعرات تحصل على نقاط أقل';
 
   @override
   String get profileTitle => 'ملفك الشخصي.';
@@ -259,9 +234,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String get noteMilk => 'يحتوي على الحليب (اللاكتوز)';
 
   @override
-  String get noteNuts => 'يحتوي على المكسرات أو الفول السوداني';
-
-  @override
   String get notePork => 'يحتوي على لحم الخنزير';
 
   @override
@@ -277,25 +249,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get noteAnimal => 'يحتوي على منتجات حيوانية';
 
   @override
-  String get notePregnancy => 'مكون يجب تجنبه أثناء الحمل';
-
-  @override
   String get noteSugar => 'سكر زائد بالنسبة لملفك';
-
-  @override
-  String get noteCalories => 'غني بالسعرات الحرارية';
-
-  @override
-  String get noteCaffeine => 'يحتوي على الكافيين';
-
-  @override
-  String get noteRiskyAdditive => 'مضاف عالي الخطورة';
-
-  @override
-  String get noteProtein => 'غني بالبروتين';
-
-  @override
-  String get noteFiber => 'غني بالألياف';
 
   @override
   String get analyzing => 'جارٍ التحليل…';
@@ -311,10 +265,6 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get notForYou => 'غير موصى به لملفك';
-
-  @override
-  String get cosmeticFormula =>
-      'تقييم التجميل: أسوأ مكون يحدد المستوى (بدون خطر 100، محدود 75، متوسط 45، مرتفع 20)، ثم كل مكون خطر آخر ينقص 3 نقاط.';
 
   @override
   String get nutrition => 'التغذية';
@@ -360,9 +310,6 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get noAdditives => 'بدون مضافات. ممتاز!';
-
-  @override
-  String get noRiskyIngredients => 'لم يتم العثور على أي مكون خطر.';
 
   @override
   String get noDescription => 'غير موجود في قاعدتنا بعد.';
@@ -623,13 +570,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String get dietHighCholesterolHint => 'تنبيه للدهون المشبعة والزيوت المهدرجة';
 
   @override
-  String get dietThyroid => 'الغدة الدرقية / تضخمها';
-
-  @override
-  String get dietThyroidHint =>
-      'ملاحظات إعلامية فقط (الصويا، الملح المعالج باليود…) بدون خصم';
-
-  @override
   String get noteSaltVeryHigh =>
       'مالح جداً (أكثر من 2 غ/100 غ): غير موصى به مع ارتفاع الضغط';
 
@@ -646,18 +586,6 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get noteTransFat =>
       'يحتوي على زيت مهدرج (دهون متحولة): يُتجنب مع ارتفاع الكوليسترول';
-
-  @override
-  String get noteThyroidSoy =>
-      'يحتوي على الصويا التي قد تقلل امتصاص علاج الغدة الدرقية. استشر طبيبك.';
-
-  @override
-  String get noteThyroidGoitrogens =>
-      'يحتوي على أطعمة قد تؤثر على الغدة الدرقية (الملفوف، المنيهوت، الدخن). غالباً لا بأس بها مطبوخة وبكميات عادية. استشر طبيبك.';
-
-  @override
-  String get noteThyroidIodizedSalt =>
-      'يحتوي على ملح معالج باليود. تختلف الحاجة لليود بين قصور وفرط نشاط الغدة الدرقية. استشر طبيبك.';
 
   @override
   String get allergenGluten => 'الغلوتين';
@@ -706,9 +634,6 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get allergyTracesTitle => 'قد يحتوي على آثار من مادة تسبب لك الحساسية';
-
-  @override
-  String get healthNotesTitle => 'ملاحظات صحية';
 
   @override
   String get notMedicalAdvice => 'هذه ليست نصيحة طبية — استشر طبيباً.';

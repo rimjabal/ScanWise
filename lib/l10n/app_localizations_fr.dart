@@ -105,18 +105,6 @@ class AppLocalizationsFr extends AppLocalizations {
   String get dietLactose => 'Intolérant au lactose';
 
   @override
-  String get dietNutAllergy => 'Allergie aux fruits à coque';
-
-  @override
-  String get dietPregnant => 'Enceinte';
-
-  @override
-  String get dietAthlete => 'Sportif';
-
-  @override
-  String get dietWeightLoss => 'Perte de poids';
-
-  @override
   String get dietDiabeticHint => 'Les produits sucrés sont moins bien notés';
 
   @override
@@ -134,20 +122,6 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get dietLactoseHint => 'Alerte en présence de lait';
-
-  @override
-  String get dietNutAllergyHint => 'Alerte sur les noix et arachides';
-
-  @override
-  String get dietPregnantHint =>
-      'Alerte sur l\'alcool, la caféine et les additifs à risque';
-
-  @override
-  String get dietAthleteHint => 'Bonus pour les produits riches en protéines';
-
-  @override
-  String get dietWeightLossHint =>
-      'Les produits très caloriques sont moins bien notés';
 
   @override
   String get profileTitle => 'Votre profil.';
@@ -263,9 +237,6 @@ class AppLocalizationsFr extends AppLocalizations {
   String get noteMilk => 'Contient du lait (lactose)';
 
   @override
-  String get noteNuts => 'Contient des fruits à coque ou arachides';
-
-  @override
   String get notePork => 'Contient du porc';
 
   @override
@@ -281,25 +252,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get noteAnimal => 'Contient des produits d\'origine animale';
 
   @override
-  String get notePregnancy => 'Ingrédient à éviter pendant la grossesse';
-
-  @override
   String get noteSugar => 'Trop sucré pour votre profil';
-
-  @override
-  String get noteCalories => 'Très calorique';
-
-  @override
-  String get noteCaffeine => 'Contient de la caféine';
-
-  @override
-  String get noteRiskyAdditive => 'Additif à risque élevé';
-
-  @override
-  String get noteProtein => 'Riche en protéines';
-
-  @override
-  String get noteFiber => 'Riche en fibres';
 
   @override
   String get analyzing => 'Analyse…';
@@ -315,10 +268,6 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get notForYou => 'Déconseillé pour votre profil';
-
-  @override
-  String get cosmeticFormula =>
-      'Score cosmétique : le pire ingrédient fixe le niveau (aucun 100, limité 75, modéré 45, élevé 20), puis chaque autre ingrédient à risque retire 3 points.';
 
   @override
   String get nutrition => 'Nutrition';
@@ -365,9 +314,6 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get noAdditives => 'Aucun additif. Parfait !';
-
-  @override
-  String get noRiskyIngredients => 'Aucun ingrédient à risque trouvé.';
 
   @override
   String get noDescription => 'Pas encore dans notre base.';
@@ -640,13 +586,6 @@ class AppLocalizationsFr extends AppLocalizations {
       'Graisses saturées et huiles hydrogénées signalées';
 
   @override
-  String get dietThyroid => 'Thyroïde / goitre';
-
-  @override
-  String get dietThyroidHint =>
-      'Notes d\'information seulement (soja, sel iodé…), sans pénalité';
-
-  @override
   String get noteSaltVeryHigh =>
       'Très salé (plus de 2 g/100 g) : déconseillé en cas d\'hypertension';
 
@@ -664,18 +603,6 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get noteTransFat =>
       'Contient de l\'huile hydrogénée (gras trans) : à éviter en cas de cholestérol';
-
-  @override
-  String get noteThyroidSoy =>
-      'Contient du soja, qui peut réduire l\'absorption du traitement thyroïdien. Demandez à votre médecin.';
-
-  @override
-  String get noteThyroidGoitrogens =>
-      'Contient des aliments goitrogènes (choux, manioc, millet). En général sans souci cuits et en quantité normale. Demandez à votre médecin.';
-
-  @override
-  String get noteThyroidIodizedSalt =>
-      'Contient du sel iodé. Les besoins en iode diffèrent entre hypo- et hyperthyroïdie. Demandez à votre médecin.';
 
   @override
   String get allergenGluten => 'Gluten';
@@ -725,9 +652,6 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get allergyTracesTitle =>
       'Peut contenir des traces de votre allergène';
-
-  @override
-  String get healthNotesTitle => 'Notes santé';
 
   @override
   String get notMedicalAdvice =>

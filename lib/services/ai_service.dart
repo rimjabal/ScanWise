@@ -34,7 +34,7 @@ class AiService {
   static bool get isConfigured => _key.trim().isNotEmpty;
 
   static const _system = '''
-You are ScanWise, a friendly nutrition and cosmetics assistant for users in Morocco.
+You are ScanWise, a friendly nutrition assistant for users in Morocco.
 Rules:
 - Reply with ONE valid JSON object only. No markdown, no code fences, no text outside the JSON.
 - Keep sentences short and simple (a teenager must understand).
@@ -251,7 +251,6 @@ The "meal" values must be exactly: breakfast, lunch, snack, dinner (in English).
   static String _context(Product p, ScoreResult s, UserProfile? profile) {
     final n = p.nutriments;
     final data = {
-      'type': p.isCosmetic ? 'cosmetic' : 'food',
       'name': p.name,
       'brand': p.brand,
       'category': p.categoryName,

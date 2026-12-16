@@ -9,10 +9,13 @@ import '../models/user_profile.dart';
 /// Each condition has its own function below, with its threshold and
 /// where the threshold comes from. All nutrient values are per 100 g.
 ///
-/// Three kinds of notes (see NoteKind):
+/// The project covers three diseases only (cahier des charges, 4.1):
+/// type 2 diabetes, hypertension and high cholesterol, plus the diets
+/// (vegetarian, vegan, halal, gluten-free, lactose-free).
+///
+/// Two kinds of notes (see NoteKind):
 ///  - conflict   -> red banner, "Your score" capped at 15
 ///  - adjustment -> points added or removed
-///  - info       -> a note to read, no points (thyroid)
 ///
 /// Allergies are stronger than everything else: if the product CONTAINS
 /// one of the user's allergens, "Your score" is forced to 0.
@@ -33,21 +36,16 @@ class PersonalScoreService {
     final f = _Facts(product, base.additives);
     final has = profile.has;
 
-    // Diets and allergies-as-diets (unchanged rules)
+    // Diets
     if (has(DietTag.glutenFree)) _glutenFree(f, notes);
     if (has(DietTag.lactoseIntolerant)) _lactose(f, notes);
-    if (has(DietTag.nutAllergy)) _nutAllergy(f, notes);
     if (has(DietTag.halal)) _halal(f, notes);
     if (has(DietTag.vegetarian) || has(DietTag.vegan)) _vegetarian(f, notes);
     if (has(DietTag.vegan)) _vegan(f, notes);
-    if (has(DietTag.pregnant)) _pregnant(f, notes);
+    // The three diseases
     if (has(DietTag.diabetic)) _diabetic(f, notes);
-    if (has(DietTag.weightLoss)) _weightLoss(f, notes);
-    if (has(DietTag.athlete)) _athlete(f, notes);
-    // Health conditions
     if (has(DietTag.hypertension)) _hypertension(f, notes);
     if (has(DietTag.highCholesterol)) _highCholesterol(f, notes);
-    if (has(DietTag.thyroid)) _thyroid(f, notes);
 
     final allergies = checkAllergies(product, profile);
 
@@ -181,28 +179,6 @@ class PersonalScoreService {
     }
   }
 
-  /// THYROID / GOITRE — information only, NO penalty.
-  /// Needs are very different for hypothyroidism and hyperthyroidism,
-  /// so we only point things out and always say "ask your doctor":
-  /// - soy: its isoflavones can reduce the absorption of thyroid
-  ///   medication (ANSES opinion on soy isoflavones);
-  /// - goitrogenic foods (cabbage family, cassava, millet): can disturb
-  ///   iodine use when eaten raw and in large amounts (WHO);
-  /// - iodized salt: the main source of iodine (WHO salt iodization
-  ///   programme), useful or to limit depending on the condition.
-  static void _thyroid(_Facts f, _Notes notes) {
-    if (f.p.allergensTags.contains(Allergen.soy.offTag) ||
-        _containsWord(f.text, Allergen.soy.keywords)) {
-      notes.info(NoteType.thyroidSoy);
-    }
-    if (_containsWord(f.text, _goitrogens)) {
-      notes.info(NoteType.thyroidGoitrogens);
-    }
-    if (_containsWord(f.text, _iodizedSalt)) {
-      notes.info(NoteType.thyroidIodizedSalt);
-    }
-  }
-
   /// DIABETES — sugar.
   /// WHO: free sugars below 10% of daily energy. "High in sugar"
   /// threshold (UK FSA): 22.5 g/100 g, "low": 5 g/100 g.
@@ -218,43 +194,6 @@ class PersonalScoreService {
     }
   }
 
-  /// PREGNANCY — alcohol is forbidden (WHO: no safe amount), caffeine
-  /// should be limited (EFSA: max 200 mg/day), avoid risky additives.
-  static void _pregnant(_Facts f, _Notes notes) {
-    if (f.hasAlcohol) notes.conflict(NoteType.alcohol);
-    if (f.p.isCosmetic &&
-        f.additives.any((a) => _pregnancyCosmetics.contains(a.code))) {
-      notes.conflict(NoteType.pregnancyRisk);
-    }
-    if (_containsWord(f.text, _caffeine)) notes.adjust(NoteType.caffeine, -10);
-    if (!f.p.isCosmetic && f.additives.any((a) => a.risk == Risk.high)) {
-      notes.adjust(NoteType.riskyAdditive, -10);
-    }
-  }
-
-  /// WEIGHT LOSS — energy density. Above 400 kcal/100 g is "energy
-  /// dense" (WCRF); fiber ≥ 6 g/100 g = "high fiber" (EU claim).
-  static void _weightLoss(_Facts f, _Notes notes) {
-    final kcal = f.p.nutriments.energyKcal ?? 0;
-    if (kcal >= 400) {
-      notes.adjust(NoteType.calories, -15);
-    } else if (kcal >= 250) {
-      notes.adjust(NoteType.calories, -8);
-    }
-    if ((f.p.nutriments.fiber ?? 0) >= 6) notes.adjust(NoteType.fiber, 5);
-  }
-
-  /// ATHLETE — protein. "High protein" EU claim ≈ 20% of energy;
-  /// we use simple thresholds of 10 and 20 g/100 g.
-  static void _athlete(_Facts f, _Notes notes) {
-    final protein = f.p.nutriments.proteins ?? 0;
-    if (protein >= 20) {
-      notes.adjust(NoteType.protein, 15);
-    } else if (protein >= 10) {
-      notes.adjust(NoteType.protein, 8);
-    }
-  }
-
   // ======================================================== DIETS
 
   static void _glutenFree(_Facts f, _Notes notes) {
@@ -263,14 +202,6 @@ class PersonalScoreService {
 
   static void _lactose(_Facts f, _Notes notes) {
     if (f.allergen('milk')) notes.conflict(NoteType.milk);
-  }
-
-  static void _nutAllergy(_Facts f, _Notes notes) {
-    if (f.allergen('nuts') ||
-        f.allergen('peanuts') ||
-        f.additives.any((a) => a.code == 'almond')) {
-      notes.conflict(NoteType.nuts);
-    }
   }
 
   /// Halal: pork, alcohol or gelatin (unless the product is labelled halal).
@@ -334,19 +265,9 @@ class PersonalScoreService {
     'sardine', 'لحم', 'دجاج', 'سمك',
   ];
   static const _honey = ['miel', 'honey', 'عسل'];
-  static const _caffeine = ['caféine', 'caffeine', 'café', 'coffee', 'guarana', 'كافيين', 'قهوة'];
-  static const _pregnancyCosmetics = ['retinol', 'oxybenzone', 'salicylic', 'lilial', 'hydroquinone'];
   static const _hydrogenated = [
     'hydrogéné', 'hydrogénée', 'hydrogénés', 'hydrogénées', 'hydrogenated',
     'partiellement hydrogéné', 'partially hydrogenated', 'مهدرج', 'مهدرجة',
-  ];
-  static const _goitrogens = [
-    'chou', 'choux', 'cabbage', 'brocoli', 'broccoli', 'chou-fleur',
-    'cauliflower', 'kale', 'manioc', 'cassava', 'millet', 'navet', 'turnip',
-    'ملفوف', 'كرنب', 'قرنبيط', 'بروكلي', 'دخن', 'لفت',
-  ];
-  static const _iodizedSalt = [
-    'sel iodé', 'iodized salt', 'iodised salt', 'ملح مدعم باليود', 'ملح معالج باليود',
   ];
   // dart format on
 }
@@ -385,7 +306,7 @@ class _Facts {
 }
 
 /// Collects the notes. Keyed by type, so the same note never appears
-/// twice (e.g. alcohol for both "halal" and "pregnant").
+/// twice (e.g. gelatin for both "halal" and "vegetarian").
 class _Notes {
   final _map = <NoteType, ProfileNote>{};
 
@@ -396,7 +317,4 @@ class _Notes {
 
   void adjust(NoteType type, int delta) =>
       _map[type] = ProfileNote(type, delta: delta);
-
-  void info(NoteType type) =>
-      _map[type] = ProfileNote(type, kind: NoteKind.info);
 }

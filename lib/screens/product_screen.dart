@@ -18,7 +18,6 @@ import '../widgets/allergy_banner.dart';
 import '../widgets/ai_insight_card.dart';
 import '../widgets/alternatives_section.dart';
 import '../widgets/effects/flip_reveal.dart';
-import '../widgets/health_notes.dart';
 import '../widgets/medical_disclaimer.dart';
 import '../widgets/effects/shake.dart';
 import '../widgets/nutrition_section.dart';
@@ -254,34 +253,19 @@ class _ProductScreenState extends State<ProductScreen> {
         const SizedBox(height: 16),
         ProfileWarningBanner(conflicts: score.conflicts),
       ],
-      if (score.infoNotes.isNotEmpty) ...[
-        const SizedBox(height: 16),
-        HealthNotes(notes: score.infoNotes),
-      ],
       // Any health warning -> "Not medical advice — consult a doctor".
       if (score.notes.isNotEmpty ||
           score.allergyContains.isNotEmpty ||
           score.allergyTraces.isNotEmpty)
         const MedicalDisclaimer(),
-      SectionTitle(
-        t.howWeScored,
-        trailing: product.isCosmetic ? null : '60 · 30 · 10',
-      ),
-      ScoreBreakdown(score: score, isCosmetic: product.isCosmetic),
+      SectionTitle(t.howWeScored, trailing: '60 · 30 · 10'),
+      ScoreBreakdown(score: score),
       SectionTitle(t.aiAnalysis, trailing: 'Gemini'),
       AiInsightCard(insight: _insight, loading: _aiLoading),
-      if (!product.isCosmetic) ...[
-        SectionTitle(t.nutrition, trailing: t.per100g),
-        NutritionSection(n: product.nutriments),
-      ],
-      SectionTitle(
-        product.isCosmetic ? t.ingredientsToWatch : t.additives,
-        trailing: '${score.additives.length}',
-      ),
-      AdditivesSection(
-        additives: score.additives,
-        isCosmetic: product.isCosmetic,
-      ),
+      SectionTitle(t.nutrition, trailing: t.per100g),
+      NutritionSection(n: product.nutriments),
+      SectionTitle(t.additives, trailing: '${score.additives.length}'),
+      AdditivesSection(additives: score.additives),
       SectionTitle(t.healthierAlternatives),
       AlternativesSection(
         product: product,
@@ -291,7 +275,7 @@ class _ProductScreenState extends State<ProductScreen> {
   }
 }
 
-/// Shown when the barcode is not in Open Food Facts / Open Beauty Facts.
+/// Shown when the barcode is not in Open Food Facts.
 class _NotFoundView extends StatelessWidget {
   final String barcode;
   const _NotFoundView({required this.barcode});

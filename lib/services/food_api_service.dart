@@ -5,11 +5,10 @@ import 'package:http/http.dart' as http;
 import '../models/product.dart';
 import 'score_service.dart';
 
-/// Talks to the free Open Food Facts and Open Beauty Facts APIs (no key).
+/// Talks to the free Open Food Facts API (no key).
 /// Docs: https://openfoodfacts.github.io/openfoodfacts-server/api/
 class FoodApiService {
   static const _food = 'https://world.openfoodfacts.org';
-  static const _beauty = 'https://world.openbeautyfacts.org';
 
   // Open Food Facts asks every app to send a User-Agent with its name.
   static const _headers = {
@@ -24,25 +23,16 @@ class FoodApiService {
       'labels_tags,categories_tags,allergens_tags,traces_tags,ingredients_analysis_tags,'
       'countries_tags';
 
-  /// Looks for a barcode in Open Food Facts, then in Open Beauty Facts.
+  /// Looks for a barcode in Open Food Facts.
   /// Returns null if the product doesn't exist.
   /// Throws an exception if there is no internet.
   static Future<Product?> fetchProduct(
     String barcode, {
     String lang = 'fr',
   }) async {
-    final food = await _fetch(_food, barcode, isCosmetic: false, lang: lang);
-    if (food != null) return food;
-    return _fetch(_beauty, barcode, isCosmetic: true, lang: lang);
-  }
-
-  static Future<Product?> _fetch(
-    String host,
-    String barcode, {
-    required bool isCosmetic,
-    required String lang,
-  }) async {
-    final url = Uri.parse('$host/api/v2/product/$barcode.json?fields=$_fields');
+    final url = Uri.parse(
+      '$_food/api/v2/product/$barcode.json?fields=$_fields',
+    );
     final response = await http
         .get(url, headers: _headers)
         .timeout(const Duration(seconds: 12));
@@ -54,7 +44,7 @@ class FoodApiService {
     final body = jsonDecode(response.body) as Map<String, dynamic>;
     // status = 1 means "product found".
     if (body['status'] != 1 || body['product'] == null) return null;
-    return Product.fromApi(body['product'], isCosmetic: isCosmetic, lang: lang);
+    return Product.fromApi(body['product'], lang: lang);
   }
 
   /// Healthier alternatives: same category, better general score.
@@ -72,13 +62,7 @@ class FoodApiService {
 
     final results = <String, Product>{};
     for (final country in ['en:morocco', null]) {
-      final found = await _search(
-        product.isCosmetic ? _beauty : _food,
-        category,
-        country,
-        product.isCosmetic,
-        lang,
-      );
+      final found = await _search(category, country, lang);
       for (final p in found) {
         if (p.barcode != product.barcode && p.name.isNotEmpty) {
           results.putIfAbsent(p.barcode, () => p);
@@ -105,10 +89,8 @@ class FoodApiService {
   }
 
   static Future<List<Product>> _search(
-    String host,
     String category,
     String? country,
-    bool isCosmetic,
     String lang,
   ) async {
     final params = {
@@ -119,7 +101,7 @@ class FoodApiService {
       'page_size': '30',
       'sort_by': 'popularity_key',
     };
-    final url = Uri.parse('$host/api/v2/search')
+    final url = Uri.parse('$_food/api/v2/search')
         .replace(queryParameters: params);
     final response = await http
         .get(url, headers: _headers)
@@ -128,10 +110,6 @@ class FoodApiService {
 
     final body = jsonDecode(response.body) as Map<String, dynamic>;
     final list = (body['products'] as List?) ?? [];
-    return list
-        .map(
-          (json) => Product.fromApi(json, isCosmetic: isCosmetic, lang: lang),
-        )
-        .toList();
+    return list.map((json) => Product.fromApi(json, lang: lang)).toList();
   }
 }

@@ -9,7 +9,7 @@ import '../routes.dart';
 import '../widgets/effects/scanner_overlay.dart';
 import '../widgets/manual_barcode_dialog.dart';
 
-/// Full-screen camera that reads food / cosmetic barcodes (mobile_scanner).
+/// Full-screen camera that reads food barcodes (mobile_scanner).
 class ScannerScreen extends StatefulWidget {
   const ScannerScreen({super.key});
 

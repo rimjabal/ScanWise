@@ -79,8 +79,7 @@ abstract class AppLocalizations {
   /// delegates.
   ///
   /// Returns a list of localizations delegates containing this delegate along with
-  /// GlobalMaterialLocalizations.delegate, GlobalCupertinoLocalizations.delegate,
-  /// and GlobalWidgetsLocalizations.delegate.
+  /// GlobalMaterialLocalizations.delegates.
   ///
   /// Additional delegates can be added by appending to this list in
   /// MaterialApp. This list does not have to be used at all if a custom list
@@ -88,9 +87,7 @@ abstract class AppLocalizations {
   static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
       <LocalizationsDelegate<dynamic>>[
         delegate,
-        GlobalMaterialLocalizations.delegate,
-        GlobalCupertinoLocalizations.delegate,
-        GlobalWidgetsLocalizations.delegate,
+        ...GlobalMaterialLocalizations.delegates,
       ];
 
   /// A list of this localizations delegate's supported locales.
@@ -286,30 +283,6 @@ abstract class AppLocalizations {
   /// **'Lactose intolerant'**
   String get dietLactose;
 
-  /// No description provided for @dietNutAllergy.
-  ///
-  /// In en, this message translates to:
-  /// **'Nut allergy'**
-  String get dietNutAllergy;
-
-  /// No description provided for @dietPregnant.
-  ///
-  /// In en, this message translates to:
-  /// **'Pregnant'**
-  String get dietPregnant;
-
-  /// No description provided for @dietAthlete.
-  ///
-  /// In en, this message translates to:
-  /// **'Athlete'**
-  String get dietAthlete;
-
-  /// No description provided for @dietWeightLoss.
-  ///
-  /// In en, this message translates to:
-  /// **'Weight loss'**
-  String get dietWeightLoss;
-
   /// No description provided for @dietDiabeticHint.
   ///
   /// In en, this message translates to:
@@ -345,30 +318,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Warns when milk is present'**
   String get dietLactoseHint;
-
-  /// No description provided for @dietNutAllergyHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Warns about nuts and peanuts'**
-  String get dietNutAllergyHint;
-
-  /// No description provided for @dietPregnantHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Warns about alcohol, caffeine and risky additives'**
-  String get dietPregnantHint;
-
-  /// No description provided for @dietAthleteHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Protein-rich products get a bonus'**
-  String get dietAthleteHint;
-
-  /// No description provided for @dietWeightLossHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Calorie-dense products are scored lower'**
-  String get dietWeightLossHint;
 
   /// No description provided for @profileTitle.
   ///
@@ -586,12 +535,6 @@ abstract class AppLocalizations {
   /// **'Contains milk (lactose)'**
   String get noteMilk;
 
-  /// No description provided for @noteNuts.
-  ///
-  /// In en, this message translates to:
-  /// **'Contains nuts or peanuts'**
-  String get noteNuts;
-
   /// No description provided for @notePork.
   ///
   /// In en, this message translates to:
@@ -622,47 +565,11 @@ abstract class AppLocalizations {
   /// **'Contains animal products'**
   String get noteAnimal;
 
-  /// No description provided for @notePregnancy.
-  ///
-  /// In en, this message translates to:
-  /// **'Ingredient to avoid during pregnancy'**
-  String get notePregnancy;
-
   /// No description provided for @noteSugar.
   ///
   /// In en, this message translates to:
   /// **'Too much sugar for your profile'**
   String get noteSugar;
-
-  /// No description provided for @noteCalories.
-  ///
-  /// In en, this message translates to:
-  /// **'High in calories'**
-  String get noteCalories;
-
-  /// No description provided for @noteCaffeine.
-  ///
-  /// In en, this message translates to:
-  /// **'Contains caffeine'**
-  String get noteCaffeine;
-
-  /// No description provided for @noteRiskyAdditive.
-  ///
-  /// In en, this message translates to:
-  /// **'High-risk additive'**
-  String get noteRiskyAdditive;
-
-  /// No description provided for @noteProtein.
-  ///
-  /// In en, this message translates to:
-  /// **'Rich in protein'**
-  String get noteProtein;
-
-  /// No description provided for @noteFiber.
-  ///
-  /// In en, this message translates to:
-  /// **'Rich in fiber'**
-  String get noteFiber;
 
   /// No description provided for @analyzing.
   ///
@@ -693,12 +600,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Not recommended for your profile'**
   String get notForYou;
-
-  /// No description provided for @cosmeticFormula.
-  ///
-  /// In en, this message translates to:
-  /// **'Cosmetic score: the worst ingredient sets the level (none 100, limited 75, moderate 45, high 20), then each other risky ingredient removes 3 points.'**
-  String get cosmeticFormula;
 
   /// No description provided for @nutrition.
   ///
@@ -789,12 +690,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No additives. Great!'**
   String get noAdditives;
-
-  /// No description provided for @noRiskyIngredients.
-  ///
-  /// In en, this message translates to:
-  /// **'No risky ingredient found.'**
-  String get noRiskyIngredients;
 
   /// No description provided for @noDescription.
   ///
@@ -1282,18 +1177,6 @@ abstract class AppLocalizations {
   /// **'Saturated fat and hydrogenated oils are flagged'**
   String get dietHighCholesterolHint;
 
-  /// No description provided for @dietThyroid.
-  ///
-  /// In en, this message translates to:
-  /// **'Thyroid / goitre'**
-  String get dietThyroid;
-
-  /// No description provided for @dietThyroidHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Information notes only (soy, iodized salt…), no penalty'**
-  String get dietThyroidHint;
-
   /// No description provided for @noteSaltVeryHigh.
   ///
   /// In en, this message translates to:
@@ -1323,24 +1206,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Contains hydrogenated oil (trans fat): avoid with high cholesterol'**
   String get noteTransFat;
-
-  /// No description provided for @noteThyroidSoy.
-  ///
-  /// In en, this message translates to:
-  /// **'Contains soy, which can reduce the absorption of thyroid treatment. Ask your doctor.'**
-  String get noteThyroidSoy;
-
-  /// No description provided for @noteThyroidGoitrogens.
-  ///
-  /// In en, this message translates to:
-  /// **'Contains goitrogenic foods (cabbage family, cassava, millet). Usually fine cooked and in normal amounts. Ask your doctor.'**
-  String get noteThyroidGoitrogens;
-
-  /// No description provided for @noteThyroidIodizedSalt.
-  ///
-  /// In en, this message translates to:
-  /// **'Contains iodized salt. Iodine needs differ between hypo- and hyperthyroidism. Ask your doctor.'**
-  String get noteThyroidIodizedSalt;
 
   /// No description provided for @allergenGluten.
   ///
@@ -1437,12 +1302,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'May contain traces of your allergen'**
   String get allergyTracesTitle;
-
-  /// No description provided for @healthNotesTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Health notes'**
-  String get healthNotesTitle;
 
   /// No description provided for @notMedicalAdvice.
   ///

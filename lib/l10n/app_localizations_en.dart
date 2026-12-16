@@ -105,18 +105,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get dietLactose => 'Lactose intolerant';
 
   @override
-  String get dietNutAllergy => 'Nut allergy';
-
-  @override
-  String get dietPregnant => 'Pregnant';
-
-  @override
-  String get dietAthlete => 'Athlete';
-
-  @override
-  String get dietWeightLoss => 'Weight loss';
-
-  @override
   String get dietDiabeticHint => 'Sugary products are scored lower';
 
   @override
@@ -133,19 +121,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get dietLactoseHint => 'Warns when milk is present';
-
-  @override
-  String get dietNutAllergyHint => 'Warns about nuts and peanuts';
-
-  @override
-  String get dietPregnantHint =>
-      'Warns about alcohol, caffeine and risky additives';
-
-  @override
-  String get dietAthleteHint => 'Protein-rich products get a bonus';
-
-  @override
-  String get dietWeightLossHint => 'Calorie-dense products are scored lower';
 
   @override
   String get profileTitle => 'Your profile.';
@@ -260,9 +235,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get noteMilk => 'Contains milk (lactose)';
 
   @override
-  String get noteNuts => 'Contains nuts or peanuts';
-
-  @override
   String get notePork => 'Contains pork';
 
   @override
@@ -278,25 +250,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get noteAnimal => 'Contains animal products';
 
   @override
-  String get notePregnancy => 'Ingredient to avoid during pregnancy';
-
-  @override
   String get noteSugar => 'Too much sugar for your profile';
-
-  @override
-  String get noteCalories => 'High in calories';
-
-  @override
-  String get noteCaffeine => 'Contains caffeine';
-
-  @override
-  String get noteRiskyAdditive => 'High-risk additive';
-
-  @override
-  String get noteProtein => 'Rich in protein';
-
-  @override
-  String get noteFiber => 'Rich in fiber';
 
   @override
   String get analyzing => 'Analyzing…';
@@ -312,10 +266,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get notForYou => 'Not recommended for your profile';
-
-  @override
-  String get cosmeticFormula =>
-      'Cosmetic score: the worst ingredient sets the level (none 100, limited 75, moderate 45, high 20), then each other risky ingredient removes 3 points.';
 
   @override
   String get nutrition => 'Nutrition';
@@ -361,9 +311,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get noAdditives => 'No additives. Great!';
-
-  @override
-  String get noRiskyIngredients => 'No risky ingredient found.';
 
   @override
   String get noDescription => 'Not in our database yet.';
@@ -630,13 +577,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'Saturated fat and hydrogenated oils are flagged';
 
   @override
-  String get dietThyroid => 'Thyroid / goitre';
-
-  @override
-  String get dietThyroidHint =>
-      'Information notes only (soy, iodized salt…), no penalty';
-
-  @override
   String get noteSaltVeryHigh =>
       'Very salty (more than 2 g/100 g): not recommended with hypertension';
 
@@ -653,18 +593,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get noteTransFat =>
       'Contains hydrogenated oil (trans fat): avoid with high cholesterol';
-
-  @override
-  String get noteThyroidSoy =>
-      'Contains soy, which can reduce the absorption of thyroid treatment. Ask your doctor.';
-
-  @override
-  String get noteThyroidGoitrogens =>
-      'Contains goitrogenic foods (cabbage family, cassava, millet). Usually fine cooked and in normal amounts. Ask your doctor.';
-
-  @override
-  String get noteThyroidIodizedSalt =>
-      'Contains iodized salt. Iodine needs differ between hypo- and hyperthyroidism. Ask your doctor.';
 
   @override
   String get allergenGluten => 'Gluten';
@@ -713,9 +641,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get allergyTracesTitle => 'May contain traces of your allergen';
-
-  @override
-  String get healthNotesTitle => 'Health notes';
 
   @override
   String get notMedicalAdvice => 'Not medical advice — consult a doctor.';

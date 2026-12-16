@@ -4,15 +4,13 @@ import 'package:flutter/services.dart';
 
 import '../models/additive.dart';
 
-/// Loads our two local databases from assets/data/:
-///  - additives.json: food additives (E-numbers) with a risk level
-///  - cosmetic_ingredients.json: risky cosmetic ingredients
+/// Loads our local additives database from assets/data/additives.json:
+/// food additives (E-numbers) with a risk level.
 class AdditiveService {
   AdditiveService._();
   static final AdditiveService instance = AdditiveService._();
 
   final Map<String, Additive> _additives = {};
-  final List<_CosmeticEntry> _cosmetics = [];
 
   Future<void> load() async {
     if (_additives.isNotEmpty) return; // already loaded
@@ -23,18 +21,6 @@ class AdditiveService {
     food.forEach((code, value) {
       _additives[code] = Additive.fromJson(code, value);
     });
-
-    final cosmetics = jsonDecode(
-      await rootBundle.loadString('assets/data/cosmetic_ingredients.json'),
-    ) as List;
-    for (final item in cosmetics) {
-      _cosmetics.add(
-        _CosmeticEntry(
-          Additive.fromJson(item['key'], item),
-          List<String>.from(item['match']),
-        ),
-      );
-    }
   }
 
   /// Finds an additive from an Open Food Facts tag like "en:e330" or "e150d".
@@ -59,20 +45,4 @@ class AdditiveService {
     final matches = RegExp(r'\b[eE][\s-]?(\d{3,4}[a-d]?)\b').allMatches(text);
     return matches.map((m) => 'e${m.group(1)!.toLowerCase()}').toSet().toList();
   }
-
-  /// Returns the risky cosmetic ingredients found in an ingredient list.
-  List<Additive> findCosmeticRisks(String ingredientsText) {
-    final text = ingredientsText.toLowerCase();
-    return [
-      for (final entry in _cosmetics)
-        if (entry.keywords.any(text.contains)) entry.ingredient,
-    ];
-  }
-}
-
-/// A cosmetic ingredient + the words that identify it in an ingredient list.
-class _CosmeticEntry {
-  final Additive ingredient;
-  final List<String> keywords;
-  _CosmeticEntry(this.ingredient, this.keywords);
 }
