@@ -294,5 +294,13 @@
   "feedbackUseful": "Utile",
   "feedbackNotUseful": "Pas utile",
   "feedbackThanks": "Merci pour votre avis.",
-  "feedbackFailed": "Impossible d'envoyer votre avis. Vérifiez votre connexion."
+  "feedbackFailed": "Impossible d'envoyer votre avis. Vérifiez votre connexion.",
+  "undo": "Annuler",
+  "copied": "Copié",
+  "deleteChat": "Supprimer la conversation",
+  "deleteChatConfirm": "Supprimer tous les messages de cette conversation ? C'est définitif.",
+  "chatDeleted": "Conversation supprimée.",
+  "chatDeleteFailed": "Impossible de supprimer la conversation. Vérifiez votre connexion.",
+  "seeAllHistory": "Voir tout l'historique",
+  "pressBackAgainToExit": "Appuyez encore sur Retour pour quitter ScanWise"
 }

@@ -947,4 +947,30 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get feedbackFailed =>
       'Couldn\'t send your feedback. Check your connection.';
+
+  @override
+  String get undo => 'Undo';
+
+  @override
+  String get copied => 'Copied';
+
+  @override
+  String get deleteChat => 'Delete conversation';
+
+  @override
+  String get deleteChatConfirm =>
+      'Delete all the messages of this conversation? This can\'t be undone.';
+
+  @override
+  String get chatDeleted => 'Conversation deleted.';
+
+  @override
+  String get chatDeleteFailed =>
+      'Couldn\'t delete the conversation. Check your connection.';
+
+  @override
+  String get seeAllHistory => 'See all history';
+
+  @override
+  String get pressBackAgainToExit => 'Press Back again to leave ScanWise';
 }

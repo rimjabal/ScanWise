@@ -294,5 +294,13 @@
   "feedbackUseful": "مفيد",
   "feedbackNotUseful": "غير مفيد",
   "feedbackThanks": "شكراً على رأيك.",
-  "feedbackFailed": "تعذّر إرسال رأيك. تحقق من اتصالك."
+  "feedbackFailed": "تعذّر إرسال رأيك. تحقق من اتصالك.",
+  "undo": "تراجع",
+  "copied": "تم النسخ",
+  "deleteChat": "حذف المحادثة",
+  "deleteChatConfirm": "حذف كل رسائل هذه المحادثة؟ لا يمكن التراجع عن ذلك.",
+  "chatDeleted": "تم حذف المحادثة.",
+  "chatDeleteFailed": "تعذّر حذف المحادثة. تحقّق من اتصالك.",
+  "seeAllHistory": "عرض كل السجل",
+  "pressBackAgainToExit": "اضغط على رجوع مرة أخرى للخروج من ScanWise"
 }

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../l10n/app_localizations.dart';
 import '../l10n/l10n_helpers.dart';
@@ -27,11 +28,13 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   List<SavedProduct> _recent = [];
   int _tab = 0; // selected bottom tab
+  DateTime? _lastBack; // when Back was last pressed on the Scan tab
 
   @override
   void initState() {
     super.initState();
-    _loadRecent(refresh: true); // sync with Supabase once
+    _loadRecent(); // the phone's copy, shown at once
+    _loadRecent(refresh: true); // then again once synced with Supabase
   }
 
   /// [refresh] = sync with Supabase first; otherwise read the local cache.
@@ -44,6 +47,34 @@ class _HomeScreenState extends State<HomeScreen> {
   Future<void> _open(String route, {Object? arguments}) async {
     await Navigator.pushNamed(context, route, arguments: arguments);
     _loadRecent();
+  }
+
+  /// Android Back button: from Food or Gym, go back to the Scan tab;
+  /// on the Scan tab, press twice within 2 seconds to leave the app
+  /// (one accidental press doesn't close it).
+  void _onBack(bool didPop, Object? result) {
+    if (didPop) return;
+    if (_tab != 0) {
+      setState(() => _tab = 0);
+      _loadRecent();
+      return;
+    }
+    final now = DateTime.now();
+    final last = _lastBack;
+    if (last != null && now.difference(last) < const Duration(seconds: 2)) {
+      SystemNavigator.pop();
+      return;
+    }
+    _lastBack = now;
+    final t = AppLocalizations.of(context);
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(t.pressBackAgainToExit),
+          duration: const Duration(seconds: 2),
+        ),
+      );
   }
 
   Future<void> _manualEntry() async {
@@ -83,6 +114,14 @@ class _HomeScreenState extends State<HomeScreen> {
       body = _scanTab(t, theme, name);
     }
 
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: _onBack,
+      child: _scaffold(t, titles, body),
+    );
+  }
+
+  Widget _scaffold(AppLocalizations t, List<String> titles, Widget body) {
     return Scaffold(
       appBar: AppBar(title: Text(titles[_tab])),
       drawer: const AppDrawer(),
@@ -113,7 +152,17 @@ class _HomeScreenState extends State<HomeScreen> {
 
   /// The original Home page: greeting, 3D hero, Scan button, recent scans.
   Widget _scanTab(AppLocalizations t, ThemeData theme, String name) {
+    // Pull down to sync the recent scans with Supabase.
+    return RefreshIndicator(
+      onRefresh: () => _loadRecent(refresh: true),
+      child: _scanList(t, theme, name),
+    );
+  }
+
+  Widget _scanList(AppLocalizations t, ThemeData theme, String name) {
     return ListView(
+      // always scrollable, so pull-to-refresh works on a short page too
+      physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.fromLTRB(24, 8, 24, 32),
       children: [
         Text(t.hello(name), style: theme.textTheme.displaySmall),
@@ -178,6 +227,15 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
             const Divider(),
           ],
+        // The full history is also in the menu: a shortcut from here.
+        if (_recent.isNotEmpty)
+          Align(
+            alignment: AlignmentDirectional.centerEnd,
+            child: TextButton(
+              onPressed: () => _open(AppRoutes.history),
+              child: Text(t.seeAllHistory),
+            ),
+          ),
       ],
     );
   }

@@ -19,6 +19,8 @@ import '../widgets/medical_disclaimer.dart';
 ///  - opened from a product page: [product] is the context of the chat,
 ///  - opened from Home or the menu: [product] is null, general questions
 ///    (BF13).
+/// Long-press a message to copy it; the bin in the top bar deletes the
+/// conversation; "Retry" resends a question the server could not answer.
 class ChatScreen extends StatefulWidget {
   final Product? product;
   const ChatScreen({super.key, this.product});
@@ -35,6 +37,7 @@ class _ChatScreenState extends State<ChatScreen> {
   ScoreResult? _score; // null for the general chat
   bool _waiting = false; // waiting for the AI server
   bool _listening = false; // microphone on
+  String? _failedQuestion; // last question with no answer (server down)
 
   @override
   void initState() {
@@ -71,6 +74,7 @@ class _ChatScreenState extends State<ChatScreen> {
     setState(() {
       _messages.add(ChatMessage(question, fromUser: true));
       _waiting = true;
+      _failedQuestion = null;
       _input.clear();
     });
     _scrollToBottom();
@@ -91,6 +95,7 @@ class _ChatScreenState extends State<ChatScreen> {
     setState(() {
       _messages.add(reply);
       _waiting = false;
+      if (answer == null) _failedQuestion = question;
     });
     _scrollToBottom();
 
@@ -103,6 +108,50 @@ class _ChatScreenState extends State<ChatScreen> {
       );
       await ChatHistoryService.save(barcode, reply);
     }
+  }
+
+  /// Removes the failed question and its error message, then asks again.
+  void _retry() {
+    final question = _failedQuestion;
+    if (question == null || _waiting) return;
+    setState(
+      () => _messages.removeRange(_messages.length - 2, _messages.length),
+    );
+    _send(question);
+  }
+
+  /// Asks for confirmation, then deletes the whole conversation.
+  Future<void> _deleteConversation() async {
+    final t = AppLocalizations.of(context);
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(t.deleteChat),
+        content: Text(t.deleteChatConfirm),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: Text(t.cancel),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: Text(t.delete),
+          ),
+        ],
+      ),
+    );
+    if (ok != true || !mounted) return;
+    final deleted = await ChatHistoryService.clear(widget.product?.barcode);
+    if (!mounted) return;
+    if (deleted) {
+      setState(() {
+        _messages.clear();
+        _failedQuestion = null;
+      });
+    }
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(deleted ? t.chatDeleted : t.chatDeleteFailed)),
+    );
   }
 
   /// Microphone: speech -> text in the input, sent automatically at the end.
@@ -188,12 +237,22 @@ class _ChatScreenState extends State<ChatScreen> {
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
         ),
+        actions: [
+          if (_messages.isNotEmpty && !_waiting)
+            IconButton(
+              tooltip: t.deleteChat,
+              icon: const Icon(Icons.delete_outline),
+              onPressed: _deleteConversation,
+            ),
+        ],
       ),
       body: Column(
         children: [
           Expanded(
             child: ListView(
               controller: _scroll,
+              // Scrolling the messages hides the keyboard.
+              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
               padding: const EdgeInsets.all(20),
               children: [
                 Text(t.chatTitle, style: theme.textTheme.headlineMedium),
@@ -229,6 +288,15 @@ class _ChatScreenState extends State<ChatScreen> {
                   ),
                 if (_waiting)
                   const ChatBubble(message: ChatMessage('…', fromUser: false)),
+                if (_failedQuestion != null && !_waiting)
+                  Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: TextButton.icon(
+                      onPressed: _retry,
+                      icon: const Icon(Icons.refresh),
+                      label: Text(t.retry),
+                    ),
+                  ),
               ],
             ),
           ),
@@ -250,6 +318,10 @@ class _ChatScreenState extends State<ChatScreen> {
                   Expanded(
                     child: TextField(
                       controller: _input,
+                      // Grows up to 4 lines for a long question.
+                      minLines: 1,
+                      maxLines: 4,
+                      textCapitalization: TextCapitalization.sentences,
                       textInputAction: TextInputAction.send,
                       onSubmitted: _send,
                       decoration: InputDecoration(
@@ -261,7 +333,8 @@ class _ChatScreenState extends State<ChatScreen> {
                   IconButton(
                     tooltip: t.send,
                     icon: const Icon(Icons.send_outlined),
-                    onPressed: () => _send(_input.text),
+                    // Disabled while the server is answering.
+                    onPressed: _waiting ? null : () => _send(_input.text),
                   ),
                 ],
               ),

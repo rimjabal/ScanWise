@@ -937,4 +937,30 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get feedbackFailed => 'تعذّر إرسال رأيك. تحقق من اتصالك.';
+
+  @override
+  String get undo => 'تراجع';
+
+  @override
+  String get copied => 'تم النسخ';
+
+  @override
+  String get deleteChat => 'حذف المحادثة';
+
+  @override
+  String get deleteChatConfirm =>
+      'حذف كل رسائل هذه المحادثة؟ لا يمكن التراجع عن ذلك.';
+
+  @override
+  String get chatDeleted => 'تم حذف المحادثة.';
+
+  @override
+  String get chatDeleteFailed => 'تعذّر حذف المحادثة. تحقّق من اتصالك.';
+
+  @override
+  String get seeAllHistory => 'عرض كل السجل';
+
+  @override
+  String get pressBackAgainToExit =>
+      'اضغط على رجوع مرة أخرى للخروج من ScanWise';
 }

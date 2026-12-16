@@ -960,4 +960,31 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get feedbackFailed =>
       'Impossible d\'envoyer votre avis. Vérifiez votre connexion.';
+
+  @override
+  String get undo => 'Annuler';
+
+  @override
+  String get copied => 'Copié';
+
+  @override
+  String get deleteChat => 'Supprimer la conversation';
+
+  @override
+  String get deleteChatConfirm =>
+      'Supprimer tous les messages de cette conversation ? C\'est définitif.';
+
+  @override
+  String get chatDeleted => 'Conversation supprimée.';
+
+  @override
+  String get chatDeleteFailed =>
+      'Impossible de supprimer la conversation. Vérifiez votre connexion.';
+
+  @override
+  String get seeAllHistory => 'Voir tout l\'historique';
+
+  @override
+  String get pressBackAgainToExit =>
+      'Appuyez encore sur Retour pour quitter ScanWise';
 }

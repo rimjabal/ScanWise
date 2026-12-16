@@ -1866,6 +1866,54 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Couldn\'t send your feedback. Check your connection.'**
   String get feedbackFailed;
+
+  /// No description provided for @undo.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo'**
+  String get undo;
+
+  /// No description provided for @copied.
+  ///
+  /// In en, this message translates to:
+  /// **'Copied'**
+  String get copied;
+
+  /// No description provided for @deleteChat.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete conversation'**
+  String get deleteChat;
+
+  /// No description provided for @deleteChatConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete all the messages of this conversation? This can\'t be undone.'**
+  String get deleteChatConfirm;
+
+  /// No description provided for @chatDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Conversation deleted.'**
+  String get chatDeleted;
+
+  /// No description provided for @chatDeleteFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t delete the conversation. Check your connection.'**
+  String get chatDeleteFailed;
+
+  /// No description provided for @seeAllHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'See all history'**
+  String get seeAllHistory;
+
+  /// No description provided for @pressBackAgainToExit.
+  ///
+  /// In en, this message translates to:
+  /// **'Press Back again to leave ScanWise'**
+  String get pressBackAgainToExit;
 }
 
 class _AppLocalizationsDelegate

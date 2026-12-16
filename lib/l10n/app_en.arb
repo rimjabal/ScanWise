@@ -356,5 +356,13 @@
         "type": "int"
       }
     }
-  }
+  },
+  "undo": "Undo",
+  "copied": "Copied",
+  "deleteChat": "Delete conversation",
+  "deleteChatConfirm": "Delete all the messages of this conversation? This can't be undone.",
+  "chatDeleted": "Conversation deleted.",
+  "chatDeleteFailed": "Couldn't delete the conversation. Check your connection.",
+  "seeAllHistory": "See all history",
+  "pressBackAgainToExit": "Press Back again to leave ScanWise"
 }

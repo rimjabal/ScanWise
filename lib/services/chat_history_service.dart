@@ -42,6 +42,25 @@ class ChatHistoryService {
       ),
   ];
 
+  /// Deletes this whole conversation from Supabase.
+  /// Returns false when it failed (offline): the messages are still saved.
+  static Future<bool> clear(String? barcode) async {
+    final uid = SupabaseService.userId;
+    if (uid == null) return false;
+    try {
+      final query = SupabaseService.client
+          .from('chat_messages')
+          .delete()
+          .eq('user_id', uid);
+      await (barcode == null
+          ? query.isFilter('barcode', null)
+          : query.eq('barcode', barcode));
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
   static Future<void> save(String? barcode, ChatMessage message) async {
     final uid = SupabaseService.userId;
     if (uid == null) return;
