@@ -39,6 +39,32 @@ Second paragraph…
 
 `README.md` files are never indexed.
 
+## PDF documents
+
+A PDF can be used **exactly as published**: put it in this folder with a `.yml` file of the
+same name next to it, holding the same metadata (without the `---` lines):
+
+```
+knowledge/
+  who_carbohydrate_2023.pdf
+  who_carbohydrate_2023.yml
+```
+
+```yaml
+title: "Carbohydrate intake for adults and children: WHO guideline"
+organisation: WHO
+date: 2023
+url: https://www.who.int/publications/i/item/9789240073593
+diseases: [diabetes]
+language: en
+pages: "9-14, 36-43"
+```
+
+`pages` is optional: it keeps only those pages, numbered like the PDF viewer shows them
+(from 1). Keep the executive summary and the recommendations; leave out the methods,
+evidence tables, references and annexes, which make the answers less precise. Without
+`pages`, the whole PDF is indexed. Scanned PDFs (images, no selectable text) can't be read.
+
 ## Writing the text
 
 - Keep only the useful parts: the recommendations and their explanations. Remove menus, page
@@ -62,4 +88,5 @@ python ingest.py
 - **Remove:** delete the file, then run the command. Its passages are removed.
 - **Start again from zero:** `python ingest.py --reset`.
 
-The app doesn't need any change or rebuild: the next answers use the new passages.
+The app doesn't need any change or rebuild, and the server can keep running: it notices the
+updated index and the next answers use the new passages.

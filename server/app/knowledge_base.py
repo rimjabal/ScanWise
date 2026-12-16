@@ -14,8 +14,10 @@ disease list is stored as one true/false flag per disease:
 
 from collections.abc import Callable
 from dataclasses import dataclass
+from pathlib import Path
 
 import chromadb
+from chromadb.api.shared_system_client import SharedSystemClient
 from chromadb.config import Settings as ChromaSettings
 
 DISEASES = ("diabetes", "hypertension", "cholesterol")
@@ -42,9 +44,17 @@ class KnowledgeBase:
 
     def __init__(self, chroma_dir: str, embed: Embedder):
         self.embed = embed
+        self.chroma_dir = chroma_dir
+        self._open()
+
+    def _open(self) -> None:
+        """Opens (or reopens) the index stored in chroma_dir."""
+        # Forget the copy ChromaDB keeps in memory, so a reopen reads the disk.
+        SharedSystemClient.clear_system_cache()
+        self._opened_at = self._disk_stamp()
         # anonymized_telemetry=False: ChromaDB sends nothing outside.
         client = chromadb.PersistentClient(
-            path=chroma_dir, settings=ChromaSettings(anonymized_telemetry=False)
+            path=self.chroma_dir, settings=ChromaSettings(anonymized_telemetry=False)
         )
         # Cosine distance: 0 = same direction (same meaning), 1 = unrelated.
         # embedding_function=None: we always give the vectors ourselves.
@@ -53,6 +63,18 @@ class KnowledgeBase:
             configuration={"hnsw": {"space": "cosine"}},
             embedding_function=None,
         )
+
+    def _disk_stamp(self) -> float:
+        """When the index on disk was last written (0 if not created yet)."""
+        database = Path(self.chroma_dir) / "chroma.sqlite3"
+        return database.stat().st_mtime if database.exists() else 0.0
+
+    def refresh(self) -> None:
+        """`python ingest.py` runs in another program while the server is
+        running. ChromaDB doesn't notice what another program wrote, so the
+        server reopens the index when the file on disk changed."""
+        if self._disk_stamp() != self._opened_at:
+            self._open()
 
     def count(self) -> int:
         return self.collection.count()
@@ -106,6 +128,7 @@ class KnowledgeBase:
         3. Passages below `min_relevance` are dropped: an empty list means
            "the knowledge base does not know", and the server says so.
         """
+        self.refresh()
         if self.count() == 0:
             return []
         vector = self.embed([query])[0]

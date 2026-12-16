@@ -120,11 +120,11 @@ def test_the_sample_file_is_valid_but_skipped_by_default(kb):
     knowledge = SERVER_DIR / "knowledge"
     report = ingest.ingest(kb, knowledge)
     assert any("SAMPLE" in line for line in report["skipped"])
-    assert kb.count() == 0  # never served to users by accident
+    # Never served to users by accident (the real documents may be there too).
+    assert "SAMPLE_test_only.md" not in kb.sources()
 
     report = ingest.ingest(kb, knowledge, include_samples=True)
-    assert kb.sources() == {"SAMPLE_test_only.md"}
-    assert kb.count() >= 1
+    assert "SAMPLE_test_only.md" in kb.sources()
 
 
 def _meta():
@@ -132,3 +132,76 @@ def _meta():
         "title": "T", "organisation": "O", "date": "2026",
         "diseases": ["diabetes"], "language": "en",
     }
+
+
+# ------------------------------------------------------------------ PDF
+
+PDF_META = """title: Placeholder PDF
+organisation: Test org
+date: 2026
+diseases: [diabetes]
+language: en
+"""
+
+
+def make_pdf(path: Path, pages: list[str]) -> Path:
+    """Writes a tiny valid PDF, one line of text per page (no extra library)."""
+    objects = ["<< /Type /Catalog /Pages 2 0 R >>", ""]  # 1 and 2 (filled below)
+    kids = []
+    for text in pages:
+        stream = f"BT /F1 12 Tf 72 720 Td ({text}) Tj ET"
+        objects.append(f"<< /Length {len(stream)} >>\nstream\n{stream}\nendstream")
+        content_id = len(objects)
+        objects.append(
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] "
+            f"/Contents {content_id} 0 R /Resources << /Font << /F1 << /Type /Font "
+            "/Subtype /Type1 /BaseFont /Helvetica >> >> >> >>"
+        )
+        kids.append(f"{len(objects)} 0 R")
+    objects[1] = f"<< /Type /Pages /Kids [{' '.join(kids)}] /Count {len(kids)} >>"
+
+    out = b"%PDF-1.4\n"
+    offsets = []
+    for number, body in enumerate(objects, start=1):
+        offsets.append(len(out))
+        out += f"{number} 0 obj\n{body}\nendobj\n".encode("latin-1")
+    xref = len(out)
+    out += f"xref\n0 {len(objects) + 1}\n0000000000 65535 f \n".encode()
+    out += "".join(f"{o:010d} 00000 n \n" for o in offsets).encode()
+    out += f"trailer\n<< /Size {len(objects) + 1} /Root 1 0 R >>\nstartxref\n{xref}\n%%EOF\n".encode()
+    path.write_bytes(out)
+    return path
+
+
+def test_pdf_with_its_yml_is_read(tmp_path):
+    pdf = make_pdf(tmp_path / "guide.pdf", ["Page one text.", "Page two text."])
+    write(tmp_path, "guide.yml", PDF_META)
+    meta, body = ingest.parse_document(pdf)
+    assert ingest.validate(meta)["title"] == "Placeholder PDF"
+    assert "Page one text." in body and "Page two text." in body
+
+
+def test_pdf_pages_keeps_only_those_pages(tmp_path):
+    pdf = make_pdf(tmp_path / "guide.pdf", ["Intro.", "Recommendation.", "References."])
+    write(tmp_path, "guide.yml", PDF_META + "pages: 2\n")
+    _, body = ingest.parse_document(pdf)
+    assert body == "Recommendation."
+
+
+@pytest.mark.parametrize("pages", ["0-1", "2-9", "a-b", "1-2-3"])
+def test_bad_page_ranges_are_rejected(pages):
+    with pytest.raises(ingest.DocumentError, match="pages"):
+        ingest.parse_pages(pages, 3)
+
+
+def test_pdf_without_yml_is_an_error_not_a_crash(tmp_path):
+    make_pdf(tmp_path / "guide.pdf", ["Text."])
+    with pytest.raises(ingest.DocumentError, match="guide.yml"):
+        ingest.parse_document(tmp_path / "guide.pdf")
+
+
+def test_pdf_lines_become_paragraphs():
+    text = "A recommen-\ndation on two\nlines.\nNext one\n\nLast."
+    assert ingest.clean_pdf_text(text) == (
+        "A recommendation on two lines.\n\nNext one\n\nLast."
+    )

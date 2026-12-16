@@ -1,11 +1,13 @@
 """Ingestion of the knowledge base (BF22), run by the team, offline.
 
     python ingest.py                     index new and changed documents
+                                         (the server can keep running)
     python ingest.py --reset             rebuild the whole index
     python ingest.py --include-samples   also index SAMPLE files (tests only!)
 
-It reads every .md / .txt document of server/knowledge/ (see the README
-there for the format), cuts each one into passages and stores them in
+It reads every .md / .txt document of server/knowledge/, and every .pdf
+with its metadata in a .yml file of the same name (see the README there
+for the format), cuts each one into passages and stores them in
 ChromaDB with their metadata: source, title, organisation, date, url,
 diseases, language. Documents deleted from the folder are removed from the
 index. Adding or updating a document never requires changing the app.
@@ -22,7 +24,7 @@ import yaml
 LANGUAGES = {"fr", "en", "ar"}
 DISEASES = ("diabetes", "hypertension", "cholesterol")
 REQUIRED = ("title", "organisation", "date", "diseases", "language")
-EXTENSIONS = {".md", ".txt"}
+EXTENSIONS = {".md", ".txt", ".pdf"}
 
 # A passage is a few paragraphs, at most about this many characters:
 # small enough to be precise, big enough to keep the context.
@@ -35,7 +37,10 @@ class DocumentError(Exception):
 
 def parse_document(path: Path) -> tuple[dict, str]:
     """Splits a file into its metadata (the YAML block between the two
-    "---" lines at the top) and its text."""
+    "---" lines at the top) and its text. A PDF has its metadata in a .yml
+    file of the same name instead."""
+    if path.suffix.lower() == ".pdf":
+        return parse_pdf(path)
     content = path.read_text(encoding="utf-8").replace("\r\n", "\n")
     match = re.match(r"^---\n(.*?)\n---\n(.*)$", content, re.DOTALL)
     if not match:
@@ -47,6 +52,77 @@ def parse_document(path: Path) -> tuple[dict, str]:
     if not isinstance(meta, dict):
         raise DocumentError("the metadata block must be 'key: value' lines")
     return meta, match.group(2).strip()
+
+
+def parse_pdf(path: Path) -> tuple[dict, str]:
+    """A PDF, exactly as published, plus `<same name>.yml` for its
+    metadata. Optional `pages: "12-20, 25"` keeps only those pages (the
+    recommendations), counted like the PDF viewer does, from 1."""
+    meta_path = next(
+        (path.with_suffix(ext) for ext in (".yml", ".yaml") if path.with_suffix(ext).exists()),
+        None,
+    )
+    if meta_path is None:
+        raise DocumentError(f"missing the metadata file {path.stem}.yml next to the PDF")
+    try:
+        meta = yaml.safe_load(meta_path.read_text(encoding="utf-8")) or {}
+    except yaml.YAMLError as error:
+        raise DocumentError(f"invalid metadata in {meta_path.name}: {error}") from error
+    if not isinstance(meta, dict):
+        raise DocumentError(f"{meta_path.name} must be 'key: value' lines")
+
+    # Imported here: only needed for PDFs.
+    from pypdf import PdfReader
+    from pypdf.errors import PdfReadError
+
+    try:
+        reader = PdfReader(path)
+        total = len(reader.pages)
+        numbers = parse_pages(meta.get("pages"), total)
+        texts = [reader.pages[n - 1].extract_text() or "" for n in numbers]
+    except PdfReadError as error:
+        raise DocumentError(f"cannot read the PDF: {error}") from error
+    return meta, "\n\n".join(clean_pdf_text(t) for t in texts).strip()
+
+
+def parse_pages(value, total: int) -> list[int]:
+    """"3-5, 9" -> [3, 4, 5, 9]. Nothing = every page."""
+    if value is None or str(value).strip() == "":
+        return list(range(1, total + 1))
+    numbers: list[int] = []
+    for part in str(value).split(","):
+        bounds = part.strip().split("-")
+        try:
+            first, last = int(bounds[0]), int(bounds[-1])
+        except ValueError as error:
+            raise DocumentError(f"pages: '{part.strip()}' is not a page range like 12-20") from error
+        if len(bounds) > 2 or not 1 <= first <= last <= total:
+            raise DocumentError(f"pages: '{part.strip()}' is outside 1-{total}")
+        numbers.extend(range(first, last + 1))
+    return numbers
+
+
+def clean_pdf_text(text: str) -> str:
+    """PDF text comes as short lines: words cut with a hyphen at the end
+    of a line are joined back, and lines become paragraphs again (an
+    empty line, or a line ending a sentence, ends a paragraph)."""
+    text = text.replace("\r\n", "\n")
+    text = re.sub(r"(\w)-\n(\w)", r"\1\2", text)
+    paragraphs, current = [], []
+    for line in text.split("\n"):
+        line = line.strip()
+        if not line:
+            if current:
+                paragraphs.append(" ".join(current))
+                current = []
+            continue
+        current.append(line)
+        if line.endswith((".", "!", "?", "؟", ":")):
+            paragraphs.append(" ".join(current))
+            current = []
+    if current:
+        paragraphs.append(" ".join(current))
+    return "\n\n".join(paragraphs)
 
 
 def validate(meta: dict) -> dict:
@@ -110,7 +186,7 @@ def split_passages(text: str, max_chars: int = MAX_PASSAGE_CHARS) -> list[str]:
 
 
 def find_documents(knowledge_dir: Path) -> list[Path]:
-    """Every .md / .txt file, except the README files."""
+    """Every .md / .txt / .pdf file, except the README files."""
     return sorted(
         p
         for p in knowledge_dir.rglob("*")
