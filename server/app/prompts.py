@@ -7,7 +7,7 @@ them, citing their numbers. The guardrails then check what it wrote.
 import json
 
 from .knowledge_base import Passage
-from .schemas import ChatTurn, HealthProfile, ProductData, Targets
+from .schemas import ChatTurn, HealthProfile, ProductData, ScannedProduct, Targets
 
 SYSTEM = """You are ScanWise, a nutrition assistant for people in Morocco who have type 2 diabetes, high blood pressure or high cholesterol.
 Rules:
@@ -23,10 +23,29 @@ Rules:
 - Use short, simple sentences.
 - Reply with ONE valid JSON object only."""
 
+# For small yes/no decisions (no passages, no health content).
+SYSTEM_CLASSIFY = "You classify questions for a nutrition app. Reply with ONE valid JSON object only."
+
 # Repeated next to each task: small models follow the last lines best.
 NUMBERS_RULE = (
     "Before writing a number, find it in the passage and keep the same nutrient and unit: "
     "if the passage says sodium, write sodium (even if the question says salt)."
+)
+
+# Repeated next to each task: the model must not add facts of its own.
+FACTS_RULE = (
+    "Talk only about the values listed in the product data; say nothing about what the product "
+    "contains or lacks beyond them. To call a value high or too much, use only the app's "
+    "\"conflicts\" and scores; otherwise just give the number. "
+    "Never compare the product with other products, and never apply to it what a passage says "
+    "about another food (for example salt substitutes)."
+)
+
+# Added when the model is asked again because it called a value high on
+# its own (the app's rules had not flagged it).
+CLAIMS_HINT = (
+    "Careful: do NOT say the product is rich in, high in or has too much sugar, carbohydrates, salt "
+    "or fat unless that problem is in its \"conflicts\" list. Give the number instead."
 )
 
 _LANGUAGES = {"fr": "French", "en": "English", "ar": "Arabic"}
@@ -59,8 +78,21 @@ def profile_text(profile: HealthProfile) -> str:
     )
 
 
+# Clear names for the label values. "salt" alone was sometimes written as
+# sodium by the model: the name now says which one it is.
+_VALUE_NAMES = {
+    "salt_g": "salt_g (this is SALT, not sodium)",
+    "sodium_g": "sodium_g (this is SODIUM, not salt)",
+}
+
+
 def product_text(product: ProductData) -> str:
     data = product.model_dump(exclude_defaults=True)
+    # Unknown values are left out: shown as null, the model guessed them.
+    if "per_100g" in data:
+        data["per_100g"] = {
+            _VALUE_NAMES.get(k, k): v for k, v in data["per_100g"].items() if v is not None
+        }
     return json.dumps(data, ensure_ascii=False)
 
 
@@ -73,8 +105,10 @@ Product (scores computed by the app): {product_text(product)}
 
 Task: explain why this product suits this user's diseases or not, using the passages.
 {NUMBERS_RULE}
+{FACTS_RULE}
 Return exactly:
-{{"answerable": true, "summary": "2-3 sentences", "positives": ["max 3 short points"], "cautions": ["max 3 short points"], "sources": [1]}}
+{{"answerable": true, "summary": "2-3 sentences", "positives": ["0 to 3 short points"], "cautions": ["0 to 3 short points"], "sources": [1]}}
+"positives" and "cautions" may be empty lists: never fill them with something that is not in the product data or the passages.
 {language_rule(profile.language)}"""
 
 
@@ -84,25 +118,106 @@ def chat_prompt(
     history: list[ChatTurn],
     product: ProductData | None,
     passages: list[Passage],
+    scanned: list[ScannedProduct] | None = None,
 ) -> str:
-    previous = "\n".join(
+    """The product's own chat when [product] is given, else the general chat."""
+    if product:
+        return product_chat_prompt(profile, question, history, product, passages)
+    return general_chat_prompt(profile, question, history, scanned or [], passages)
+
+
+def _conversation(history: list[ChatTurn]) -> str:
+    return "\n".join(
         f"{'User' if t.role == 'user' else 'Assistant'}: {t.text}" for t in history[-6:]
-    )
-    context = f"\nProduct the user is looking at: {product_text(product)}" if product else ""
+    ) or "(none)"
+
+
+def product_chat_prompt(
+    profile: HealthProfile,
+    question: str,
+    history: list[ChatTurn],
+    product: ProductData,
+    passages: list[Passage],
+) -> str:
+    """The chat of ONE product: every answer is about that product."""
     return f"""Passages:
 {passages_text(passages)}
 
-User: {profile_text(profile)}{context}
+User: {profile_text(profile)}
+This chat is about ONE product (label values per 100 g, scores computed by the app): {product_text(product)}
 
 Conversation so far:
-{previous or "(none)"}
+{_conversation(history)}
 
 Question: "{question}"
-Answer in 1 to 4 short sentences, from the passages only.
-{NUMBERS_RULE}
+Task: answer about THIS product: quote its label values or its scores, and say what the passages recommend for the user's diseases.
 If the question is not about food for type 2 diabetes, high blood pressure or high cholesterol, set "in_scope": false.
+Answer in 1 to 4 short sentences. Health facts come from the passages only; the product's own values come from its label above.
+{NUMBERS_RULE}
+{FACTS_RULE}
 Return exactly:
 {{"in_scope": true, "answerable": true, "answer": "...", "sources": [1]}}
+{language_rule(profile.language)}"""
+
+
+def about_product_prompt(product: ProductData, question: str, history: list[ChatTurn]) -> str:
+    """One small task before answering in a product's chat: is the question
+    about this product? (Asked alone, the model decides much better than
+    when it must decide and answer at the same time.)"""
+    return f"""The user is in the chat of ONE product: {product.name} ({product.category}).
+
+Conversation so far:
+{_conversation(history)}
+
+Question: "{question}"
+Is this question about this product? It IS about the product if it asks about eating or drinking it, how often, how much, whether it is good or bad for the user, its sugars, salt, fats, calories, ingredients, additives or score, or what to eat instead of it. Words like "it", "this", "ce produit", "en", "le", "ça" refer to the product.
+It is NOT about the product if it asks about other foods, meals, recipes or diets in general, without this product.
+Return exactly: {{"about_product": true}} or {{"about_product": false}}"""
+
+
+def scanned_text(scanned: list[ScannedProduct]) -> str:
+    """The user's recent scans, numbered, with the last messages of each one's chat."""
+    if not scanned:
+        return "(none)"
+    lines = []
+    for i, item in enumerate(scanned, start=1):
+        data = item.model_dump(exclude_defaults=True, exclude={"chat"})
+        lines.append(f"P{i}. {json.dumps(data, ensure_ascii=False)}")
+        for turn in item.chat:
+            who = "User" if turn.role == "user" else "Assistant"
+            lines.append(f"    {who} (in this product's chat): {turn.text}")
+    return "\n".join(lines)
+
+
+def general_chat_prompt(
+    profile: HealthProfile,
+    question: str,
+    history: list[ChatTurn],
+    scanned: list[ScannedProduct],
+    passages: list[Passage],
+) -> str:
+    """The general nutrition chat, which also knows the user's scans."""
+    return f"""Passages:
+{passages_text(passages) or "(none)"}
+
+User: {profile_text(profile)}
+Products the user scanned recently, newest first (scores computed by the app):
+{scanned_text(scanned)}
+
+Conversation so far:
+{_conversation(history)}
+
+Question: "{question}"
+Rules:
+- A general nutrition question: answer in general, from the passages.
+- A question about one of the scanned products (by its name, its brand, or "the product I scanned"): answer about THAT product, using its values, its scores and its earlier chat, and what the passages recommend.
+- A question only about the list itself (which products were scanned, their scores, what was said in their chats): answer from the list, set "from_scan_list": true, and give no health advice.
+- If the question is not about food for type 2 diabetes, high blood pressure or high cholesterol, and not about the scanned products, set "in_scope": false.
+Answer in 1 to 4 short sentences. Health facts come from the passages only.
+{NUMBERS_RULE}
+{FACTS_RULE}
+Return exactly:
+{{"in_scope": true, "answerable": true, "from_scan_list": false, "answer": "...", "sources": [1]}}
 {language_rule(profile.language)}"""
 
 

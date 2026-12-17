@@ -53,3 +53,41 @@ def test_passage_keeps_its_source_metadata(filled_kb):
 
 def test_empty_knowledge_base_returns_nothing(kb):
     assert search(kb, "anything", ["diabetes"]) == []
+
+
+def test_parallel_searches_while_the_index_changes(filled_kb):
+    """The app sends /explain and /alternatives at the same time. Even when
+    the index file changes on disk (a new ingestion), parallel searches must
+    not crash ChromaDB while it is reopened."""
+    import os
+    import threading
+    from pathlib import Path
+
+    database = Path(filled_kb.chroma_dir) / "chroma.sqlite3"
+    errors = []
+
+    def search():
+        try:
+            for _ in range(5):
+                filled_kb.search("sugar", ["diabetes"], "en", top_k=2, min_relevance=0.1)
+        except Exception as error:  # noqa: BLE001 - the test reports any crash
+            errors.append(error)
+
+    threads = [threading.Thread(target=search) for _ in range(4)]
+    for thread in threads:
+        thread.start()
+    for step in range(5):
+        stamp = database.stat().st_mtime + step + 1
+        os.utime(database, (stamp, stamp))  # "another program wrote the index"
+    for thread in threads:
+        thread.join()
+    assert errors == []
+
+
+def test_opening_the_index_does_not_mark_it_as_changed(filled_kb):
+    """Opening writes to the file itself: that must not count as a change,
+    or every request would reopen the index."""
+    filled_kb.refresh()
+    stamp = filled_kb._opened_at
+    filled_kb.search("sugar", ["diabetes"], "en", top_k=2, min_relevance=0.1)
+    assert filled_kb._opened_at == stamp

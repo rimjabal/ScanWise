@@ -98,3 +98,24 @@ def test_allergens_are_found_in_suggestions():
 def test_free_text_allergy_is_searched_as_typed():
     assert guardrails.allergens_in("Salade de kiwis", ["kiwi"]) == ["kiwi"]
     assert guardrails.allergens_in("Salade de tomates", ["kiwi"]) == []
+
+
+# ------------------------------------------- claims about the product
+
+
+def test_high_claim_without_the_apps_flag_is_found():
+    text = "Le yaourt est riche en glucides. Il contient 4,5 g de sucres pour 100 g."
+    assert guardrails.unsupported_claims(text, []) == ["Le yaourt est riche en glucides."]
+    assert guardrails.without_unsupported(text, []) == "Il contient 4,5 g de sucres pour 100 g."
+
+
+def test_high_claim_backed_by_the_apps_flag_is_kept():
+    text = "Ce soda contient trop de sucre pour votre diabète."
+    assert guardrails.unsupported_claims(text, ["sugar"]) == []
+    assert guardrails.unsupported_claims("Too much salt here.", ["saltHigh"]) == []
+    assert guardrails.unsupported_claims("Riche en graisses saturées.", ["saturatedFat"]) == []
+
+
+def test_numbers_and_low_values_are_not_claims():
+    assert guardrails.unsupported_claims("Il contient peu de sel (0,1 g).", []) == []
+    assert guardrails.unsupported_claims("It has 10.6 g of sugars per 100 g.", []) == []

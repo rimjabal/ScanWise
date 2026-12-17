@@ -131,6 +131,11 @@ MESSAGES = {
         "en": "I couldn't find reliable information on this in my knowledge base, so I'd rather not answer.",
         "ar": "لم أجد معلومات موثوقة حول هذا الموضوع في قاعدة معارفي، لذلك أفضّل عدم الإجابة.",
     },
+    "off_product": {
+        "fr": "Ce chat concerne uniquement ce produit. Pour une question générale, utilisez « Poser une question nutritionnelle » sur l'accueil.",
+        "en": "This chat is only about this product. For a general question, use \"Ask a nutrition question\" on the home screen.",
+        "ar": "هذه المحادثة تخص هذا المنتج فقط. لسؤال عام، استخدم « اطرح سؤالاً عن التغذية » في الصفحة الرئيسية.",
+    },
     "unsafe": {
         "fr": "Les suggestions trouvées contenaient un de vos allergènes : elles ne sont pas affichées.",
         "en": "The suggestions found contained one of your allergens, so they are not shown.",
@@ -197,6 +202,48 @@ def allergens_in(text: str, allergies: list[str]) -> list[str]:
         if contains_any(normalized, words):
             found.append(allergy)
     return found
+
+
+# ------------------------------------------- claims about the product
+# The app's coded rules decide whether a value is too high for the user
+# (the "conflicts" sent with the product). The LLM may repeat that, never
+# decide it alone: "rich in carbohydrates" about a plain yogurt with 4.7 g
+# was the model's own wrong judgment.
+
+NUTRIENT_FLAGS = [
+    # (words for the nutrient, app flags that allow calling it high)
+    (["sucre", "sucree", "glucide", "sugar", "sugary", "carbohydrate", "carbs",
+      "سكر", "سكريات", "كربوهيدرات"], {"sugar"}),
+    (["sel", "sale", "salee", "sodium", "salt", "salty", "ملح", "صوديوم"],
+     {"saltVeryHigh", "saltHigh", "sodiumAdditive"}),
+    (["graisse", "gras", "lipide", "fat", "fats", "دهون"], {"saturatedFat", "transFat"}),
+]
+HIGH_WORDS = [
+    "riche", "eleve", "elevee", "beaucoup", "trop", "forte teneur", "haute teneur",
+    "high", "rich", "too much", "lots", "مرتفع", "غني", "كثير",
+]
+
+
+def unsupported_claims(text: str, flags: list[str]) -> list[str]:
+    """The sentences that call a nutrient high although the app's rules did
+    not flag it for this user (they are asked again, then removed)."""
+    found = []
+    for sentence in re.split(r"(?<=[.!?؟])\s+", text.strip()):
+        normalized = normalize(sentence)
+        if not contains_any(normalized, HIGH_WORDS):
+            continue
+        for words, allowed in NUTRIENT_FLAGS:
+            if contains_any(normalized, words) and not allowed & set(flags):
+                found.append(sentence)
+                break
+    return found
+
+
+def without_unsupported(text: str, flags: list[str]) -> str:
+    """The text without the sentences found by unsupported_claims()."""
+    bad = set(unsupported_claims(text, flags))
+    kept = [s for s in re.split(r"(?<=[.!?؟])\s+", text.strip()) if s not in bad]
+    return " ".join(kept).strip()
 
 
 # ------------------------------------------------------------ helpers

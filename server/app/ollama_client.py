@@ -13,6 +13,11 @@ import json
 import httpx
 
 
+# Ollama unloads a model after 5 idle minutes; reloading it makes the next
+# answer several seconds slower. Keep both models in memory for an hour.
+KEEP_ALIVE = "60m"
+
+
 class LlmError(Exception):
     """Ollama is down, too slow, or sent something we can't read."""
 
@@ -26,7 +31,7 @@ class OllamaClient:
 
     def embed(self, texts: list[str]) -> list[list[float]]:
         """One vector per text (POST /api/embed)."""
-        data = self._post("/api/embed", {"model": self.embed_model, "input": texts})
+        data = self._post("/api/embed", {"model": self.embed_model, "input": texts, "keep_alive": KEEP_ALIVE})
         vectors = data.get("embeddings")
         if not isinstance(vectors, list) or len(vectors) != len(texts):
             raise LlmError("Unexpected answer from the embedding model")
@@ -48,6 +53,7 @@ class OllamaClient:
                 "stream": False,
                 "format": "json",  # Ollama forces a JSON answer
                 "options": {"temperature": temperature},
+                "keep_alive": KEEP_ALIVE,
             },
         )
         text = (data.get("message") or {}).get("content", "")

@@ -15,6 +15,7 @@ If the LLM is down or too slow, the answer is HTTP 503: the app then shows
 """
 
 import secrets
+import threading
 from collections.abc import Callable
 
 from fastapi import Depends, FastAPI, Header, HTTPException
@@ -55,11 +56,16 @@ def create_app(
     settings = settings or load_settings()
     app = FastAPI(title="ScanWise AI server", version="1.0")
     state: dict = {"pipeline": pipeline, "llm_is_up": llm_is_up}
+    # The app sends /explain and /alternatives together: without this lock,
+    # the first two requests each built a pipeline, and the two ChromaDB
+    # clients crashed each other.
+    building = threading.Lock()
 
     def get_pipeline() -> RagPipeline:
-        if state["pipeline"] is None:
-            state["pipeline"], ollama = build_pipeline(settings)
-            state["llm_is_up"] = ollama.is_up
+        with building:
+            if state["pipeline"] is None:
+                state["pipeline"], ollama = build_pipeline(settings)
+                state["llm_is_up"] = ollama.is_up
         return state["pipeline"]
 
     def check_key(x_api_key: str | None = Header(default=None)) -> None:

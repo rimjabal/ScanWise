@@ -12,6 +12,7 @@ disease list is stored as one true/false flag per disease:
     d_diabetes=True, d_hypertension=False, d_cholesterol=True
 """
 
+import threading
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
@@ -45,13 +46,16 @@ class KnowledgeBase:
     def __init__(self, chroma_dir: str, embed: Embedder):
         self.embed = embed
         self.chroma_dir = chroma_dir
+        # The app sends /explain and /alternatives at the same time: they run
+        # in parallel threads. One lock stops two threads from reopening the
+        # index at once (that made ChromaDB crash with a KeyError).
+        self._lock = threading.RLock()
         self._open()
 
     def _open(self) -> None:
         """Opens (or reopens) the index stored in chroma_dir."""
         # Forget the copy ChromaDB keeps in memory, so a reopen reads the disk.
         SharedSystemClient.clear_system_cache()
-        self._opened_at = self._disk_stamp()
         # anonymized_telemetry=False: ChromaDB sends nothing outside.
         client = chromadb.PersistentClient(
             path=self.chroma_dir, settings=ChromaSettings(anonymized_telemetry=False)
@@ -63,6 +67,9 @@ class KnowledgeBase:
             configuration={"hnsw": {"space": "cosine"}},
             embedding_function=None,
         )
+        # Read the date AFTER opening: opening writes to the file itself, and
+        # reading it before made every request reopen the index.
+        self._opened_at = self._disk_stamp()
 
     def _disk_stamp(self) -> float:
         """When the index on disk was last written (0 if not created yet)."""
@@ -73,11 +80,13 @@ class KnowledgeBase:
         """`python ingest.py` runs in another program while the server is
         running. ChromaDB doesn't notice what another program wrote, so the
         server reopens the index when the file on disk changed."""
-        if self._disk_stamp() != self._opened_at:
-            self._open()
+        with self._lock:
+            if self._disk_stamp() != self._opened_at:
+                self._open()
 
     def count(self) -> int:
-        return self.collection.count()
+        with self._lock:
+            return self.collection.count()
 
     def sources(self) -> set[str]:
         """The source files that have passages in the base."""
@@ -128,10 +137,23 @@ class KnowledgeBase:
         3. Passages below `min_relevance` are dropped: an empty list means
            "the knowledge base does not know", and the server says so.
         """
+        vector = self.embed([query])[0]
+        with self._lock:
+            return self._search(vector, diseases, language, top_k, min_relevance)
+
+    def _search(
+        self,
+        vector: list[float],
+        diseases: list[str],
+        language: str,
+        top_k: int,
+        min_relevance: float,
+    ) -> list[Passage]:
+        """search() once the vector is ready. Runs under the lock, so the
+        index can't be reopened in the middle of a query."""
         self.refresh()
         if self.count() == 0:
             return []
-        vector = self.embed([query])[0]
         disease_filter = _disease_filter(diseases)
         for language_filter in ({"language": language}, None):
             where = _combine(disease_filter, language_filter)

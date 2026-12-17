@@ -18,7 +18,9 @@ Language = Literal["fr", "en", "ar"]
 # no_source = no relevant passage in the knowledge base: we say so
 #             instead of inventing an answer (reliability requirement)
 # unsafe    = every suggestion contained one of the user's allergens (BF16)
-Status = Literal["ok", "refused", "no_source", "unsafe"]
+# off_product = in a product's chat, a question that is not about that
+#             product: the app points to the general chat instead
+Status = Literal["ok", "refused", "no_source", "unsafe", "off_product"]
 
 
 # ------------------------------------------------------------- requests
@@ -61,11 +63,28 @@ class ExplainRequest(BaseModel):
     product: ProductData
 
 
+class ScannedProduct(BaseModel):
+    """A product the user scanned before, for the general chat: what the
+    app knows about it, and the last messages of that product's own chat."""
+
+    name: str = Field("", max_length=200)
+    brand: str = Field("", max_length=200)
+    category: str = Field("", max_length=200)
+    per_100g: dict[str, float | None] = {}
+    general_score: int | None = None
+    personal_score: int | None = None
+    chat: list[ChatTurn] = Field(default=[], max_length=6)
+
+
 class ChatRequest(BaseModel):
     profile: HealthProfile
     question: str = Field(min_length=1, max_length=1000)
     history: list[ChatTurn] = []
-    product: ProductData | None = None  # optional context
+    # Product chat: the product on the screen. The chat answers about it only.
+    product: ProductData | None = None
+    # General chat: the user's recent scans (newest first), so the user can
+    # ask about them ("the yogurt I scanned yesterday").
+    scanned: list[ScannedProduct] = Field(default=[], max_length=15)
 
 
 class AlternativesRequest(BaseModel):

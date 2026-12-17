@@ -8,10 +8,12 @@ Each public method handles one endpoint. They all follow the same steps:
 The LLM can make an answer disappear (refusal, no source), never the reverse.
 """
 
+import re
 from collections.abc import Callable
 
 from . import guardrails, prompts
 from .knowledge_base import KnowledgeBase, Passage
+from .ollama_client import LlmError
 from .schemas import (
     AlternativesRequest,
     AlternativesResponse,
@@ -57,14 +59,25 @@ class RagPipeline:
         if not passages:
             return ExplainResponse(status="no_source", text=guardrails.message("no_source", lang))
 
-        data = self.chat_json(prompts.SYSTEM, prompts.explain_prompt(req.profile, req.product, passages))
-        summary = _text(data.get("summary"))
+        flags = req.product.conflicts
+        data = self._ask(
+            prompts.explain_prompt(req.profile, req.product, passages),
+            lambda d: d.get("answerable") is False
+            or bool(
+                _text(d.get("summary"))
+                and guardrails.cited_sources(d.get("sources"), passages)
+                and not _claims(d, flags, "summary", "positives", "cautions")
+            ),
+            retry_hint=prompts.CLAIMS_HINT,
+        )
+        # Still a "too high" the app didn't find? That sentence is removed.
+        summary = guardrails.without_unsupported(_text(data.get("summary")), flags)
         sources = guardrails.cited_sources(data.get("sources"), passages)
         if data.get("answerable") is False or not summary or not sources:
             return ExplainResponse(status="no_source", text=guardrails.message("no_source", lang))
 
-        positives = _texts(data.get("positives"))[:3]
-        cautions = _texts(data.get("cautions"))[:3]
+        positives = [p for p in _texts(data.get("positives")) if not guardrails.unsupported_claims(p, flags)][:3]
+        cautions = [c for c in _texts(data.get("cautions")) if not guardrails.unsupported_claims(c, flags)][:3]
         if guardrails.mentions_medication(" ".join([summary, *positives, *cautions])):
             return ExplainResponse(status="refused", text=guardrails.message("refused_medical", lang))
         return ExplainResponse(
@@ -78,20 +91,85 @@ class RagPipeline:
         refusal = guardrails.check_question(req.question)
         if refusal:
             return ChatResponse(status="refused", text=guardrails.message(refusal, lang))
-
-        query = req.question
         if req.product:
-            query += f" {req.product.name} {req.product.category}"
+            return self._product_chat(req)
+        return self._general_chat(req)
+
+    def _product_chat(self, req: ChatRequest) -> ChatResponse:
+        """The chat of one product: answers are about that product only."""
+        lang = req.profile.language
+        # The disease criteria too: "can I drink it?" then finds the
+        # passages about this product's sugars, salt or fats.
+        query = req.question + " " + _product_query(req.product, req.profile)
         passages = self._search(query, req.profile)
         if not passages:
             return ChatResponse(status="no_source", text=guardrails.message("no_source", lang))
 
-        data = self.chat_json(
-            prompts.SYSTEM,
-            prompts.chat_prompt(req.profile, req.question, req.history, req.product, passages),
+        if not self._about_product(req):
+            return ChatResponse(status="off_product", text=guardrails.message("off_product", lang))
+        flags = req.product.conflicts
+        data = self._ask(
+            prompts.product_chat_prompt(req.profile, req.question, req.history, req.product, passages),
+            lambda d: _decided(d, "in_scope", "answerable")
+            or bool(
+                _text(d.get("answer"))
+                and guardrails.cited_sources(d.get("sources"), passages)
+                and not _claims(d, flags, "answer")
+            ),
+            retry_hint=prompts.CLAIMS_HINT,
         )
         if data.get("in_scope") is False:
             return ChatResponse(status="refused", text=guardrails.message("refused_scope", lang))
+        data["answer"] = guardrails.without_unsupported(_text(data.get("answer")), flags)
+        return self._checked_answer(data, passages, lang)
+
+    def _about_product(self, req: ChatRequest) -> bool:
+        """Is the question about the product of this chat? When unsure (no
+        clear answer from the model), we answer about the product."""
+        try:
+            data = self.chat_json(
+                prompts.SYSTEM_CLASSIFY,
+                prompts.about_product_prompt(req.product, req.question, req.history),
+                temperature=0.0,
+            )
+        except LlmError:
+            return True
+        return data.get("about_product") is not False
+
+    def _general_chat(self, req: ChatRequest) -> ChatResponse:
+        """The general chat. It also knows the user's recent scans and what
+        was said in their chats, so the user can ask about them."""
+        lang = req.profile.language
+        mentioned = [p for p in req.scanned if _mentions(req.question, p.name, p.brand)]
+        query = " ".join([req.question, *(f"{p.name} {p.category}" for p in mentioned)])
+        if mentioned:
+            query += " " + " ".join(_DISEASE_QUERY[d] for d in req.profile.diseases)
+        passages = self._search(query, req.profile)
+        if not passages and not req.scanned:
+            return ChatResponse(status="no_source", text=guardrails.message("no_source", lang))
+
+        data = self._ask(
+            prompts.general_chat_prompt(req.profile, req.question, req.history, req.scanned, passages),
+            lambda d: _decided(d, "in_scope", "answerable")
+            or (
+                bool(_text(d.get("answer")))
+                and (d.get("from_scan_list") is True or bool(guardrails.cited_sources(d.get("sources"), passages)))
+            ),
+        )
+        if data.get("in_scope") is False:
+            return ChatResponse(status="refused", text=guardrails.message("refused_scope", lang))
+        answer = _text(data.get("answer"))
+        if data.get("from_scan_list") is True and answer and data.get("answerable") is not False:
+            # About the user's own list (names, scores): no passage needed,
+            # but still no medication talk.
+            if guardrails.mentions_medication(answer):
+                return ChatResponse(status="refused", text=guardrails.message("refused_medical", lang))
+            sources = guardrails.cited_sources(data.get("sources"), passages)
+            return ChatResponse(status="ok", text=answer, sources=sources)
+        return self._checked_answer(data, passages, lang)
+
+    def _checked_answer(self, data: dict, passages: list[Passage], lang: str) -> ChatResponse:
+        """A normal chat answer: it must cite a passage and avoid medication."""
         answer = _text(data.get("answer"))
         sources = guardrails.cited_sources(data.get("sources"), passages)
         if data.get("answerable") is False or not answer or not sources:
@@ -166,6 +244,19 @@ class RagPipeline:
 
     # ------------------------------------------------------------ helpers
 
+    def _ask(self, prompt: str, good: Callable[[dict], bool], retry_hint: str = "") -> dict:
+        """Asks the LLM; asks once more if the answer is unusable (broken
+        JSON, no answer, no valid source). A small model sometimes forgets
+        the format: one more try fixes most of those cases."""
+        try:
+            data = self.chat_json(prompts.SYSTEM, prompt)
+        except LlmError:
+            data = None
+        if data is not None and good(data):
+            return data
+        retry = f"{prompt}\n{retry_hint}" if retry_hint else prompt
+        return self.chat_json(prompts.SYSTEM, retry, temperature=0.0)
+
     def _search(self, query: str, profile: HealthProfile) -> list[Passage]:
         return self.kb.search(
             query,
@@ -183,8 +274,37 @@ def _product_query(product: ProductData, profile: HealthProfile) -> str:
     return " ".join(p for p in parts if p).strip() or "alimentation équilibrée healthy eating"
 
 
+def _claims(data: dict, flags: list[str], *fields: str) -> list[str]:
+    """Unsupported "too high" sentences in these fields of the LLM answer."""
+    found = []
+    for field in fields:
+        value = data.get(field)
+        for text in value if isinstance(value, list) else [value]:
+            found += guardrails.unsupported_claims(_text(text), flags)
+    return found
+
+
+def _decided(data: dict, *flags: str) -> bool:
+    """True when the LLM clearly said no (out of scope, not about the
+    product, no answer): that is a real decision, not a broken answer."""
+    return any(data.get(flag) is False for flag in flags)
+
+
+def _mentions(question: str, *names: str) -> bool:
+    """True if the question names this product: one of its words (4 letters
+    or more) appears in the question. "coca" finds "Coca-Cola original"."""
+    words = set(re.findall(r"\w{4,}", guardrails.normalize(question)))
+    return any(
+        word in words for name in names for word in re.findall(r"\w{4,}", guardrails.normalize(name))
+    )
+
+
 def _text(value: object) -> str:
-    return value.strip() if isinstance(value, str) else ""
+    """A text value of the LLM answer, without passage markers like "[1]"
+    (the sources are shown apart, under the answer)."""
+    if not isinstance(value, str):
+        return ""
+    return re.sub(r"\s*\[\d+(?:\s*,\s*\d+)*\]", "", value).strip()
 
 
 def _texts(value: object) -> list[str]:

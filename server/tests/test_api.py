@@ -61,10 +61,31 @@ def test_no_relevant_passage_means_no_answer(filled_kb):
 
 
 def test_answer_without_valid_source_is_rejected(filled_kb):
-    llm = FakeLlm({"in_scope": True, "answerable": True, "answer": "Invented.", "sources": [9]})
+    # Asked twice (one retry), invalid both times: rejected.
+    invented = {"in_scope": True, "answerable": True, "answer": "Invented.", "sources": [9]}
+    llm = FakeLlm(invented, invented)
     body = chat(make_client(filled_kb, llm), "placeholder alpha sugar?").json()
     assert body["status"] == "no_source"
     assert "Invented" not in body["text"]
+
+
+def test_a_broken_answer_is_asked_again(filled_kb):
+    """A small model sometimes forgets the sources: one retry fixes it."""
+    llm = FakeLlm(
+        {"in_scope": True, "answerable": True, "answer": "Forgot.", "sources": []},
+        {"in_scope": True, "answerable": True, "answer": "Fixed.", "sources": [1]},
+    )
+    body = chat(make_client(filled_kb, llm), "placeholder alpha sugar?").json()
+    assert body["status"] == "ok"
+    assert body["text"] == "Fixed."
+
+
+def test_broken_json_is_asked_again(filled_kb):
+    llm = FakeLlm(
+        LlmError("The LLM answered with invalid JSON"),
+        {"in_scope": True, "answerable": True, "answer": "Fixed.", "sources": [1]},
+    )
+    assert chat(make_client(filled_kb, llm), "placeholder alpha sugar?").json()["status"] == "ok"
 
 
 def test_llm_saying_not_answerable_gives_no_source(filled_kb):
@@ -85,10 +106,63 @@ def test_answer_mentioning_a_drug_is_replaced_by_a_refusal(filled_kb):
     assert "metformin" not in body["text"]
 
 
-def test_chat_with_a_product_as_context(filled_kb):
-    llm = FakeLlm({"in_scope": True, "answerable": True, "answer": "Ok.", "sources": [1]})
-    chat(make_client(filled_kb, llm), "Is it fine?", product=PRODUCT)
-    assert "Product the user is looking at" in llm.prompts[0]
+def test_product_chat_answers_about_the_product(filled_kb):
+    llm = FakeLlm({"about_product": True},
+                  {"in_scope": True, "answerable": True, "answer": "Ok [1].", "sources": [1]})
+    body = chat(make_client(filled_kb, llm), "Is it fine?", product=PRODUCT).json()
+    assert body["status"] == "ok"
+    assert body["text"] == "Ok."  # the "[1]" marker is removed
+    assert "Is this question about this product?" in llm.prompts[0]
+    assert "This chat is about ONE product" in llm.prompts[1]
+    assert "placeholder alpha sugar" in llm.prompts[1]
+
+
+def test_product_chat_points_general_questions_to_the_general_chat(filled_kb):
+    llm = FakeLlm({"about_product": False})
+    body = chat(make_client(filled_kb, llm), "What about rice?", product=PRODUCT).json()
+    assert body["status"] == "off_product"
+    assert "home screen" in body["text"]
+    assert len(llm.prompts) == 1  # no answer is written
+
+
+def test_product_chat_answers_when_the_check_fails(filled_kb):
+    """If the "is it about the product?" check fails, we still answer."""
+    llm = FakeLlm(LlmError("down"),
+                  {"in_scope": True, "answerable": True, "answer": "Ok.", "sources": [1]})
+    body = chat(make_client(filled_kb, llm), "Is it fine?", product=PRODUCT).json()
+    assert body["status"] == "ok"
+
+
+SCANNED = [
+    {"name": "Hawai Tropical", "category": "sodas", "general_score": 30, "personal_score": 15,
+     "chat": [{"role": "user", "text": "Is it sweet?"}, {"role": "assistant", "text": "Yes, 12 g."}]},
+    {"name": "Yaourt nature", "general_score": 86, "personal_score": 86},
+]
+
+
+def test_general_chat_knows_the_scanned_products(filled_kb):
+    llm = FakeLlm({"in_scope": True, "answerable": True, "from_scan_list": False,
+                   "answer": "Ok.", "sources": [1]})
+    chat(make_client(filled_kb, llm), "Is the hawai good for me?", scanned=SCANNED)
+    prompt = llm.prompts[0]
+    assert "Hawai Tropical" in prompt and "Yaourt nature" in prompt
+    assert "Yes, 12 g." in prompt  # the product's own chat
+
+
+def test_general_chat_can_answer_from_the_scan_list_without_a_source(filled_kb):
+    llm = FakeLlm({"in_scope": True, "answerable": True, "from_scan_list": True,
+                   "answer": "You scanned Hawai Tropical and Yaourt nature.", "sources": []})
+    body = chat(make_client(filled_kb, llm), "Which products did I scan?", scanned=SCANNED).json()
+    assert body["status"] == "ok"
+    assert "Hawai" in body["text"]
+
+
+def test_general_health_answer_still_needs_a_source(filled_kb):
+    unsourced = {"in_scope": True, "answerable": True, "from_scan_list": False,
+                 "answer": "Sugar is fine.", "sources": []}
+    llm = FakeLlm(unsourced, unsourced)
+    body = chat(make_client(filled_kb, llm), "placeholder alpha sugar?", scanned=SCANNED).json()
+    assert body["status"] == "no_source"
 
 
 def test_explain_returns_summary_points_and_sources(filled_kb):
@@ -156,7 +230,7 @@ def test_meal_plan_still_unsafe_after_three_tries(filled_kb):
 
 
 def test_llm_down_gives_503(filled_kb):
-    llm = FakeLlm(LlmError("down"))
+    llm = FakeLlm(LlmError("down"), LlmError("down"))
     response = chat(make_client(filled_kb, llm), "placeholder alpha sugar?")
     assert response.status_code == 503
 
@@ -176,3 +250,60 @@ def test_unknown_disease_or_personal_fields_are_rejected(filled_kb):
     client = make_client(filled_kb, FakeLlm())
     bad = {"profile": {**PROFILE, "diseases": ["thyroid"]}, "question": "x"}
     assert client.post("/chat", json=bad).status_code == 422
+
+
+def test_first_requests_together_build_one_pipeline(filled_kb, monkeypatch):
+    """The app's first two requests arrive at the same time: the server
+    must build its pipeline once, not once per request."""
+    import threading
+    import time
+
+    import app.main as main
+
+    built = []
+
+    class Ollama:
+        is_up = staticmethod(lambda: True)
+
+    def slow_build(settings):
+        built.append(1)
+        time.sleep(0.2)  # long enough for the second request to arrive
+        return RagPipeline(filled_kb, FakeLlm({}, {}, {}, {}), top_k=4, min_relevance=0.2), Ollama()
+
+    monkeypatch.setattr(main, "build_pipeline", slow_build)
+    client = TestClient(main.create_app(load_settings()))
+    body = {"profile": PROFILE, "product": PRODUCT}
+    answers = []
+    threads = [
+        threading.Thread(target=lambda p=path: answers.append(client.post(p, json=body).status_code))
+        for path in ("/explain", "/alternatives")
+    ]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join()
+    assert built == [1]
+    assert answers == [200, 200]
+
+
+def test_explain_removes_a_high_claim_the_app_did_not_make(filled_kb):
+    """Asked again with a warning; a claim still there is removed."""
+    claim = {"answerable": True, "summary": "It is rich in sugar. It has 4 g per 100 g.",
+             "positives": [], "cautions": ["Too much sugar."], "sources": [1]}
+    llm = FakeLlm(claim, claim)
+    body = make_client(filled_kb, llm).post(
+        "/explain", json={"profile": PROFILE, "product": {**PRODUCT, "conflicts": []}}
+    ).json()
+    assert body["status"] == "ok"
+    assert body["text"] == "It has 4 g per 100 g."
+    assert body["cautions"] == []
+    assert "Careful: do NOT say" in llm.prompts[1]
+
+
+def test_explain_keeps_a_high_claim_the_app_made(filled_kb):
+    llm = FakeLlm({"answerable": True, "summary": "It is rich in sugar.", "sources": [1]})
+    body = make_client(filled_kb, llm).post(
+        "/explain", json={"profile": PROFILE, "product": {**PRODUCT, "conflicts": ["sugar"]}}
+    ).json()
+    assert body["text"] == "It is rich in sugar."
+    assert len(llm.prompts) == 1
