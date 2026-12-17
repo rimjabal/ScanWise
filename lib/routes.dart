@@ -62,7 +62,8 @@ class AppRoutes {
       case product:
         builder = (_) => ProductScreen(barcode: args as String);
       case chat:
-        builder = (_) => ChatScreen(product: args as Product);
+        // A product = chat about it; nothing = general nutrition chat.
+        builder = (_) => ChatScreen(product: args as Product?);
       case ingredientPhoto:
         builder = (_) => const IngredientPhotoScreen();
       case storesMap:

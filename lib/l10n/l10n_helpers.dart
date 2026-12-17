@@ -35,20 +35,10 @@ String dietLabel(AppLocalizations t, DietTag tag) {
       return t.dietGlutenFree;
     case DietTag.lactoseIntolerant:
       return t.dietLactose;
-    case DietTag.nutAllergy:
-      return t.dietNutAllergy;
-    case DietTag.pregnant:
-      return t.dietPregnant;
-    case DietTag.athlete:
-      return t.dietAthlete;
-    case DietTag.weightLoss:
-      return t.dietWeightLoss;
     case DietTag.hypertension:
       return t.dietHypertension;
     case DietTag.highCholesterol:
       return t.dietHighCholesterol;
-    case DietTag.thyroid:
-      return t.dietThyroid;
   }
 }
 
@@ -66,20 +56,10 @@ String dietHint(AppLocalizations t, DietTag tag) {
       return t.dietGlutenFreeHint;
     case DietTag.lactoseIntolerant:
       return t.dietLactoseHint;
-    case DietTag.nutAllergy:
-      return t.dietNutAllergyHint;
-    case DietTag.pregnant:
-      return t.dietPregnantHint;
-    case DietTag.athlete:
-      return t.dietAthleteHint;
-    case DietTag.weightLoss:
-      return t.dietWeightLossHint;
     case DietTag.hypertension:
       return t.dietHypertensionHint;
     case DietTag.highCholesterol:
       return t.dietHighCholesterolHint;
-    case DietTag.thyroid:
-      return t.dietThyroidHint;
   }
 }
 
@@ -103,8 +83,6 @@ String noteLabel(AppLocalizations t, NoteType type) {
       return t.noteGluten;
     case NoteType.milk:
       return t.noteMilk;
-    case NoteType.nuts:
-      return t.noteNuts;
     case NoteType.pork:
       return t.notePork;
     case NoteType.alcohol:
@@ -115,20 +93,8 @@ String noteLabel(AppLocalizations t, NoteType type) {
       return t.noteMeat;
     case NoteType.animal:
       return t.noteAnimal;
-    case NoteType.pregnancyRisk:
-      return t.notePregnancy;
     case NoteType.sugar:
       return t.noteSugar;
-    case NoteType.calories:
-      return t.noteCalories;
-    case NoteType.caffeine:
-      return t.noteCaffeine;
-    case NoteType.riskyAdditive:
-      return t.noteRiskyAdditive;
-    case NoteType.protein:
-      return t.noteProtein;
-    case NoteType.fiber:
-      return t.noteFiber;
     case NoteType.saltVeryHigh:
       return t.noteSaltVeryHigh;
     case NoteType.saltHigh:
@@ -139,12 +105,6 @@ String noteLabel(AppLocalizations t, NoteType type) {
       return t.noteSaturatedFat;
     case NoteType.transFat:
       return t.noteTransFat;
-    case NoteType.thyroidSoy:
-      return t.noteThyroidSoy;
-    case NoteType.thyroidGoitrogens:
-      return t.noteThyroidGoitrogens;
-    case NoteType.thyroidIodizedSalt:
-      return t.noteThyroidIodizedSalt;
   }
 }
 

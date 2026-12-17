@@ -105,18 +105,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get dietLactose => 'Lactose intolerant';
 
   @override
-  String get dietNutAllergy => 'Nut allergy';
-
-  @override
-  String get dietPregnant => 'Pregnant';
-
-  @override
-  String get dietAthlete => 'Athlete';
-
-  @override
-  String get dietWeightLoss => 'Weight loss';
-
-  @override
   String get dietDiabeticHint => 'Sugary products are scored lower';
 
   @override
@@ -133,19 +121,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get dietLactoseHint => 'Warns when milk is present';
-
-  @override
-  String get dietNutAllergyHint => 'Warns about nuts and peanuts';
-
-  @override
-  String get dietPregnantHint =>
-      'Warns about alcohol, caffeine and risky additives';
-
-  @override
-  String get dietAthleteHint => 'Protein-rich products get a bonus';
-
-  @override
-  String get dietWeightLossHint => 'Calorie-dense products are scored lower';
 
   @override
   String get profileTitle => 'Your profile.';
@@ -260,9 +235,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get noteMilk => 'Contains milk (lactose)';
 
   @override
-  String get noteNuts => 'Contains nuts or peanuts';
-
-  @override
   String get notePork => 'Contains pork';
 
   @override
@@ -278,25 +250,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get noteAnimal => 'Contains animal products';
 
   @override
-  String get notePregnancy => 'Ingredient to avoid during pregnancy';
-
-  @override
   String get noteSugar => 'Too much sugar for your profile';
-
-  @override
-  String get noteCalories => 'High in calories';
-
-  @override
-  String get noteCaffeine => 'Contains caffeine';
-
-  @override
-  String get noteRiskyAdditive => 'High-risk additive';
-
-  @override
-  String get noteProtein => 'Rich in protein';
-
-  @override
-  String get noteFiber => 'Rich in fiber';
 
   @override
   String get analyzing => 'Analyzing…';
@@ -312,10 +266,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get notForYou => 'Not recommended for your profile';
-
-  @override
-  String get cosmeticFormula =>
-      'Cosmetic score: the worst ingredient sets the level (none 100, limited 75, moderate 45, high 20), then each other risky ingredient removes 3 points.';
 
   @override
   String get nutrition => 'Nutrition';
@@ -361,9 +311,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get noAdditives => 'No additives. Great!';
-
-  @override
-  String get noRiskyIngredients => 'No risky ingredient found.';
 
   @override
   String get noDescription => 'Not in our database yet.';
@@ -438,28 +385,35 @@ class AppLocalizationsEn extends AppLocalizations {
   String get aiThinking => 'The AI is reading the label…';
 
   @override
+  String get sourcesTitle => 'Sources';
+
+  @override
+  String get aiBadge => 'ScanWise AI';
+
+  @override
   String get aiUnavailable =>
       'AI unavailable. The score above is computed on your phone with our own formula.';
 
   @override
   String get aiUnavailableChat =>
-      'AI unavailable right now (no internet or no API key). Check the score and the additives on the product page.';
+      'AI unavailable right now (no internet, or the ScanWise AI server can\'t be reached). Scores and allergy alerts still work on your phone.';
 
   @override
   String get aiUnavailableLocal =>
-      'AI unavailable: estimate based only on the additives (E-numbers) found in the text.';
+      'AI unavailable: no explanation for now. The estimate above uses only the additives (E-numbers) found in the text.';
 
   @override
   String get chatTitle => 'Ask anything.';
 
   @override
-  String get chatIntro => 'Answers use this product\'s data and your profile.';
+  String get chatIntro =>
+      'This conversation is only about this product: its values, its scores and your health profile.';
 
   @override
-  String get suggestTraining => 'Can I eat this before training?';
+  String get suggestGoodForMe => 'Is it good for me?';
 
   @override
-  String get suggestKids => 'Is it OK for kids?';
+  String get suggestHowMuch => 'How much of it can I have?';
 
   @override
   String get suggestDaily => 'Can I have it every day?';
@@ -524,6 +478,20 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get noAlternatives => 'No better product found in this category.';
+
+  @override
+  String get alternativesFailed => 'Couldn\'t load the alternatives right now.';
+
+  @override
+  String get productSuitsYou =>
+      'This product suits your profile: no need to replace it.';
+
+  @override
+  String get showAlternatives => 'Show alternatives anyway';
+
+  @override
+  String get noAiIdeas =>
+      'The AI found no reliable idea in its documents for this product.';
 
   @override
   String get aiIdeas => 'Ideas from the AI';
@@ -630,13 +598,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'Saturated fat and hydrogenated oils are flagged';
 
   @override
-  String get dietThyroid => 'Thyroid / goitre';
-
-  @override
-  String get dietThyroidHint =>
-      'Information notes only (soy, iodized salt…), no penalty';
-
-  @override
   String get noteSaltVeryHigh =>
       'Very salty (more than 2 g/100 g): not recommended with hypertension';
 
@@ -653,18 +614,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get noteTransFat =>
       'Contains hydrogenated oil (trans fat): avoid with high cholesterol';
-
-  @override
-  String get noteThyroidSoy =>
-      'Contains soy, which can reduce the absorption of thyroid treatment. Ask your doctor.';
-
-  @override
-  String get noteThyroidGoitrogens =>
-      'Contains goitrogenic foods (cabbage family, cassava, millet). Usually fine cooked and in normal amounts. Ask your doctor.';
-
-  @override
-  String get noteThyroidIodizedSalt =>
-      'Contains iodized salt. Iodine needs differ between hypo- and hyperthyroidism. Ask your doctor.';
 
   @override
   String get allergenGluten => 'Gluten';
@@ -713,9 +662,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get allergyTracesTitle => 'May contain traces of your allergen';
-
-  @override
-  String get healthNotesTitle => 'Health notes';
 
   @override
   String get notMedicalAdvice => 'Not medical advice — consult a doctor.';
@@ -786,7 +732,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get estimatedByAi => 'Estimated by AI';
 
   @override
-  String get gym => 'Gym';
+  String get gym => 'Needs & tracking';
 
   @override
   String get foodTab => 'Food';
@@ -932,7 +878,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get aiUnavailableMealPlan =>
-      'AI unavailable: meal plans need internet and a Gemini key. Your targets above still work.';
+      'AI unavailable: meal plans need the ScanWise AI server. Your targets above still work.';
 
   @override
   String get mealPlanSaved => 'Meal plan saved';
@@ -976,4 +922,70 @@ class AppLocalizationsEn extends AppLocalizations {
   String madeBy(String name) {
     return '© 2026 · Made by $name';
   }
+
+  @override
+  String get askNutritionQuestion => 'Ask a nutrition question';
+
+  @override
+  String get chatGeneralTitle => 'Nutrition questions';
+
+  @override
+  String get chatIntroGeneral =>
+      'Answers come only from ScanWise\'s validated documents and your health profile, with their sources. You can also ask about the products you scanned.';
+
+  @override
+  String get suggestGeneral1 => 'Which breakfast suits type 2 diabetes?';
+
+  @override
+  String get suggestGeneral2 => 'How can I eat less salt?';
+
+  @override
+  String get suggestGeneral3 => 'Which foods are rich in fiber?';
+
+  @override
+  String alternativesHidden(int count) {
+    return '$count suggestion(s) hidden: not suitable for your profile.';
+  }
+
+  @override
+  String get feedbackQuestion => 'Useful?';
+
+  @override
+  String get feedbackUseful => 'Useful';
+
+  @override
+  String get feedbackNotUseful => 'Not useful';
+
+  @override
+  String get feedbackThanks => 'Thanks for your feedback.';
+
+  @override
+  String get feedbackFailed =>
+      'Couldn\'t send your feedback. Check your connection.';
+
+  @override
+  String get undo => 'Undo';
+
+  @override
+  String get copied => 'Copied';
+
+  @override
+  String get deleteChat => 'Delete conversation';
+
+  @override
+  String get deleteChatConfirm =>
+      'Delete all the messages of this conversation? This can\'t be undone.';
+
+  @override
+  String get chatDeleted => 'Conversation deleted.';
+
+  @override
+  String get chatDeleteFailed =>
+      'Couldn\'t delete the conversation. Check your connection.';
+
+  @override
+  String get seeAllHistory => 'See all history';
+
+  @override
+  String get pressBackAgainToExit => 'Press Back again to leave ScanWise';
 }

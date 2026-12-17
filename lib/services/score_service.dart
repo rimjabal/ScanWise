@@ -22,12 +22,10 @@ import 'personal_score_service.dart';
 ///
 /// Example: Nutri-Score B, one "limited" additive, not organic
 ///   0.6 × 80 + 0.3 × 75 + 0.1 × 0 = 48 + 22.5 + 0 = 70.5 -> 71 (Good)
-///
-/// COSMETICS: the score comes from the worst ingredient (see below).
 class ScoreService {
   /// Main entry point: general score + "Your score" for this profile.
   static ScoreResult score(Product product, UserProfile? profile) {
-    final base = product.isCosmetic ? _cosmetic(product) : _food(product);
+    final base = _food(product);
     return PersonalScoreService.apply(base, product, profile);
   }
 
@@ -119,43 +117,6 @@ class ScoreService {
       Risk.high: 0,
     };
     return byRisk[worst]!;
-  }
-
-  // ----------------------------------------------------------- COSMETICS
-
-  /// Cosmetic score:
-  ///  1. The worst ingredient gives the starting value:
-  ///     no risky ingredient = 100, limited = 75, moderate = 45, high = 20
-  ///  2. Each OTHER risky ingredient removes 3 points,
-  ///     but we never leave the level of the worst ingredient
-  ///     (e.g. a "moderate" product stays between 25 and 45).
-  static ScoreResult _cosmetic(Product p) {
-    final risks =
-        AdditiveService.instance
-            .findCosmeticRisks(p.ingredientsText)
-            .where((a) => a.risk != Risk.none)
-            .toList()
-          ..sort((a, b) => b.risk.index.compareTo(a.risk.index));
-
-    var score = 100;
-    if (risks.isNotEmpty) {
-      const start = {Risk.limited: 75, Risk.moderate: 45, Risk.high: 20};
-      const floor = {Risk.limited: 50, Risk.moderate: 25, Risk.high: 0};
-      final worst = risks.first.risk;
-      score = start[worst]! - 3 * (risks.length - 1);
-      if (score < floor[worst]!) score = floor[worst]!;
-    }
-
-    // Without an ingredient list we cannot judge: neutral, marked estimated.
-    final noData = p.ingredientsText.trim().isEmpty;
-    return ScoreResult(
-      general: noData ? 50 : score,
-      personal: noData ? 50 : score,
-      estimated: noData,
-      // Also keep "no risk" ingredients that matter for the profile (nuts).
-      additives: AdditiveService.instance.findCosmeticRisks(p.ingredientsText)
-        ..sort((a, b) => b.risk.index.compareTo(a.risk.index)),
-    );
   }
 
   // ------------------------------------------------------- OCR / PHOTO

@@ -105,18 +105,6 @@ class AppLocalizationsFr extends AppLocalizations {
   String get dietLactose => 'Intolérant au lactose';
 
   @override
-  String get dietNutAllergy => 'Allergie aux fruits à coque';
-
-  @override
-  String get dietPregnant => 'Enceinte';
-
-  @override
-  String get dietAthlete => 'Sportif';
-
-  @override
-  String get dietWeightLoss => 'Perte de poids';
-
-  @override
   String get dietDiabeticHint => 'Les produits sucrés sont moins bien notés';
 
   @override
@@ -134,20 +122,6 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get dietLactoseHint => 'Alerte en présence de lait';
-
-  @override
-  String get dietNutAllergyHint => 'Alerte sur les noix et arachides';
-
-  @override
-  String get dietPregnantHint =>
-      'Alerte sur l\'alcool, la caféine et les additifs à risque';
-
-  @override
-  String get dietAthleteHint => 'Bonus pour les produits riches en protéines';
-
-  @override
-  String get dietWeightLossHint =>
-      'Les produits très caloriques sont moins bien notés';
 
   @override
   String get profileTitle => 'Votre profil.';
@@ -263,9 +237,6 @@ class AppLocalizationsFr extends AppLocalizations {
   String get noteMilk => 'Contient du lait (lactose)';
 
   @override
-  String get noteNuts => 'Contient des fruits à coque ou arachides';
-
-  @override
   String get notePork => 'Contient du porc';
 
   @override
@@ -281,25 +252,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get noteAnimal => 'Contient des produits d\'origine animale';
 
   @override
-  String get notePregnancy => 'Ingrédient à éviter pendant la grossesse';
-
-  @override
   String get noteSugar => 'Trop sucré pour votre profil';
-
-  @override
-  String get noteCalories => 'Très calorique';
-
-  @override
-  String get noteCaffeine => 'Contient de la caféine';
-
-  @override
-  String get noteRiskyAdditive => 'Additif à risque élevé';
-
-  @override
-  String get noteProtein => 'Riche en protéines';
-
-  @override
-  String get noteFiber => 'Riche en fibres';
 
   @override
   String get analyzing => 'Analyse…';
@@ -315,10 +268,6 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get notForYou => 'Déconseillé pour votre profil';
-
-  @override
-  String get cosmeticFormula =>
-      'Score cosmétique : le pire ingrédient fixe le niveau (aucun 100, limité 75, modéré 45, élevé 20), puis chaque autre ingrédient à risque retire 3 points.';
 
   @override
   String get nutrition => 'Nutrition';
@@ -365,9 +314,6 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get noAdditives => 'Aucun additif. Parfait !';
-
-  @override
-  String get noRiskyIngredients => 'Aucun ingrédient à risque trouvé.';
 
   @override
   String get noDescription => 'Pas encore dans notre base.';
@@ -443,29 +389,35 @@ class AppLocalizationsFr extends AppLocalizations {
   String get aiThinking => 'L\'IA lit l\'étiquette…';
 
   @override
+  String get sourcesTitle => 'Sources';
+
+  @override
+  String get aiBadge => 'IA ScanWise';
+
+  @override
   String get aiUnavailable =>
       'IA indisponible. Le score ci-dessus est calculé sur votre téléphone avec notre formule.';
 
   @override
   String get aiUnavailableChat =>
-      'IA indisponible pour le moment (pas d\'internet ou pas de clé API). Consultez le score et les additifs sur la fiche produit.';
+      'IA indisponible pour le moment (pas d\'internet, ou le serveur IA ScanWise est injoignable). Les scores et les alertes allergies fonctionnent toujours sur votre téléphone.';
 
   @override
   String get aiUnavailableLocal =>
-      'IA indisponible : estimation basée uniquement sur les additifs (E…) trouvés dans le texte.';
+      'IA indisponible : pas d\'explication pour le moment. L\'estimation ci-dessus utilise seulement les additifs (E…) trouvés dans le texte.';
 
   @override
   String get chatTitle => 'Posez votre question.';
 
   @override
   String get chatIntro =>
-      'Les réponses utilisent les données du produit et votre profil.';
+      'Cette conversation porte uniquement sur ce produit : ses valeurs, ses scores et votre profil santé.';
 
   @override
-  String get suggestTraining => 'Puis-je en manger avant le sport ?';
+  String get suggestGoodForMe => 'Est-ce bon pour moi ?';
 
   @override
-  String get suggestKids => 'Est-ce adapté aux enfants ?';
+  String get suggestHowMuch => 'Quelle quantité puis-je en prendre ?';
 
   @override
   String get suggestDaily => 'Puis-je en consommer tous les jours ?';
@@ -532,6 +484,21 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get noAlternatives =>
       'Aucun meilleur produit trouvé dans cette catégorie.';
+
+  @override
+  String get alternativesFailed =>
+      'Impossible de charger les alternatives pour le moment.';
+
+  @override
+  String get productSuitsYou =>
+      'Ce produit convient à votre profil : pas besoin de le remplacer.';
+
+  @override
+  String get showAlternatives => 'Voir des alternatives quand même';
+
+  @override
+  String get noAiIdeas =>
+      'L\'IA n\'a pas trouvé d\'idée fiable dans ses documents pour ce produit.';
 
   @override
   String get aiIdeas => 'Idées de l\'IA';
@@ -640,13 +607,6 @@ class AppLocalizationsFr extends AppLocalizations {
       'Graisses saturées et huiles hydrogénées signalées';
 
   @override
-  String get dietThyroid => 'Thyroïde / goitre';
-
-  @override
-  String get dietThyroidHint =>
-      'Notes d\'information seulement (soja, sel iodé…), sans pénalité';
-
-  @override
   String get noteSaltVeryHigh =>
       'Très salé (plus de 2 g/100 g) : déconseillé en cas d\'hypertension';
 
@@ -664,18 +624,6 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get noteTransFat =>
       'Contient de l\'huile hydrogénée (gras trans) : à éviter en cas de cholestérol';
-
-  @override
-  String get noteThyroidSoy =>
-      'Contient du soja, qui peut réduire l\'absorption du traitement thyroïdien. Demandez à votre médecin.';
-
-  @override
-  String get noteThyroidGoitrogens =>
-      'Contient des aliments goitrogènes (choux, manioc, millet). En général sans souci cuits et en quantité normale. Demandez à votre médecin.';
-
-  @override
-  String get noteThyroidIodizedSalt =>
-      'Contient du sel iodé. Les besoins en iode diffèrent entre hypo- et hyperthyroïdie. Demandez à votre médecin.';
 
   @override
   String get allergenGluten => 'Gluten';
@@ -725,9 +673,6 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get allergyTracesTitle =>
       'Peut contenir des traces de votre allergène';
-
-  @override
-  String get healthNotesTitle => 'Notes santé';
 
   @override
   String get notMedicalAdvice =>
@@ -799,7 +744,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get estimatedByAi => 'Estimé par l\'IA';
 
   @override
-  String get gym => 'Gym';
+  String get gym => 'Besoins & suivi';
 
   @override
   String get foodTab => 'Aliments';
@@ -945,7 +890,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get aiUnavailableMealPlan =>
-      'IA indisponible : les menus nécessitent internet et une clé Gemini. Vos objectifs ci-dessus restent valables.';
+      'IA indisponible : les menus nécessitent le serveur IA ScanWise. Vos objectifs ci-dessus restent valables.';
 
   @override
   String get mealPlanSaved => 'Menu enregistré';
@@ -989,4 +934,72 @@ class AppLocalizationsFr extends AppLocalizations {
   String madeBy(String name) {
     return '© 2026 · Réalisé par $name';
   }
+
+  @override
+  String get askNutritionQuestion => 'Poser une question nutritionnelle';
+
+  @override
+  String get chatGeneralTitle => 'Questions nutrition';
+
+  @override
+  String get chatIntroGeneral =>
+      'Les réponses viennent uniquement des documents validés de ScanWise et de votre profil santé, avec leurs sources. Vous pouvez aussi poser des questions sur les produits que vous avez scannés.';
+
+  @override
+  String get suggestGeneral1 =>
+      'Quel petit-déjeuner pour un diabète de type 2 ?';
+
+  @override
+  String get suggestGeneral2 => 'Comment manger moins salé ?';
+
+  @override
+  String get suggestGeneral3 => 'Quels aliments sont riches en fibres ?';
+
+  @override
+  String alternativesHidden(int count) {
+    return '$count suggestion(s) masquée(s) : non adaptée(s) à votre profil.';
+  }
+
+  @override
+  String get feedbackQuestion => 'Utile ?';
+
+  @override
+  String get feedbackUseful => 'Utile';
+
+  @override
+  String get feedbackNotUseful => 'Pas utile';
+
+  @override
+  String get feedbackThanks => 'Merci pour votre avis.';
+
+  @override
+  String get feedbackFailed =>
+      'Impossible d\'envoyer votre avis. Vérifiez votre connexion.';
+
+  @override
+  String get undo => 'Annuler';
+
+  @override
+  String get copied => 'Copié';
+
+  @override
+  String get deleteChat => 'Supprimer la conversation';
+
+  @override
+  String get deleteChatConfirm =>
+      'Supprimer tous les messages de cette conversation ? C\'est définitif.';
+
+  @override
+  String get chatDeleted => 'Conversation supprimée.';
+
+  @override
+  String get chatDeleteFailed =>
+      'Impossible de supprimer la conversation. Vérifiez votre connexion.';
+
+  @override
+  String get seeAllHistory => 'Voir tout l\'historique';
+
+  @override
+  String get pressBackAgainToExit =>
+      'Appuyez encore sur Retour pour quitter ScanWise';
 }

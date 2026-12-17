@@ -2,21 +2,22 @@ import 'allergen.dart';
 import 'gym_profile.dart';
 
 /// The diets / health conditions a user can choose in Profile Setup.
+///
+/// The cahier des charges covers only three diseases: type 2 diabetes,
+/// hypertension and high cholesterol. The old columns "pregnant",
+/// "thyroid", "athlete" and "weight_loss" still exist in the database,
+/// but the app no longer reads or writes them.
 enum DietTag {
+  // Health conditions (the three diseases of the project)
   diabetic,
+  hypertension,
+  highCholesterol,
+  // Diets
   vegetarian,
   vegan,
   halal,
   glutenFree,
-  lactoseIntolerant,
-  nutAllergy,
-  pregnant,
-  athlete,
-  weightLoss,
-  // Health conditions
-  hypertension,
-  highCholesterol,
-  thyroid;
+  lactoseIntolerant;
 
   /// Name of the matching boolean column in the Supabase "profiles" table.
   String get column {
@@ -25,14 +26,10 @@ enum DietTag {
         return 'gluten_free';
       case DietTag.lactoseIntolerant:
         return 'lactose_intolerant';
-      case DietTag.nutAllergy:
-        return 'nut_allergy';
-      case DietTag.weightLoss:
-        return 'weight_loss';
       case DietTag.highCholesterol:
         return 'high_cholesterol';
       default:
-        return name; // diabetic, vegetarian, vegan, halal, pregnant, athlete
+        return name; // diabetic, hypertension, vegetarian, vegan, halal
     }
   }
 }
@@ -122,6 +119,10 @@ class UserProfile {
       allergies: {
         for (final name in _allergyList(row))
           if (Allergen.fromName(name) != null) Allergen.fromName(name)!,
+        // The old "Nut allergy" checkbox was removed: it was the same as
+        // the peanuts + tree nuts allergens, so we tick those instead.
+        // toRow() then sets nut_allergy back to false (one-time migration).
+        if (row['nut_allergy'] == true) ...[Allergen.peanuts, Allergen.nuts],
       },
       otherAllergies: [
         for (final name in _allergyList(row))
@@ -136,6 +137,9 @@ class UserProfile {
     'full_name': name,
     'language': language,
     for (final t in DietTag.values) t.column: tags.contains(t),
+    // Migration of the old "Nut allergy" checkbox (see fromRow): now kept
+    // as the peanuts + tree nuts allergens, so the old flag is cleared.
+    'nut_allergy': false,
     'allergies': [...allergies.map((a) => a.name), ...otherAllergies],
     ...?gym?.toRow(), // "...?" = add the gym columns only if not null
   };

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../theme.dart';
 import 'gyro_tilt.dart';
+import 'motion.dart';
 
 /// Data for one card of the stack.
 class StackCardData {
@@ -11,8 +12,11 @@ class StackCardData {
   const StackCardData(this.score, this.verdict, this.name);
 }
 
-/// Home hero: 3 product cards stacked in 3D that tilt with the phone,
+/// Home hero: product cards stacked in 3D that tilt with the phone,
 /// in front of background layers that move less (parallax).
+///
+/// Swipe left to see older scans, right to come back; tap the front card
+/// to open its product ([onTap] gets the index of that card).
 ///
 /// Parallax = things far away move less than things close to you.
 ///  - layer 1 (far):  big "100" number   -> moves tilt × 10 px
@@ -21,22 +25,53 @@ class StackCardData {
 ///                    back cards move a bit less (they are further away).
 /// The cards also rotate (rotateX / rotateY) with perspective, so they
 /// look like real cards held in front of you.
-class TiltCardStack extends StatelessWidget {
-  final List<StackCardData> cards; // first = front card (max 3 used)
+class TiltCardStack extends StatefulWidget {
+  final List<StackCardData> cards; // newest first; 3 are drawn at a time
+  final ValueChanged<int>? onTap; // null = the cards can't be opened
   final double height;
 
-  const TiltCardStack({super.key, required this.cards, this.height = 280});
+  const TiltCardStack({
+    super.key,
+    required this.cards,
+    this.onTap,
+    this.height = 280,
+  });
+
+  @override
+  State<TiltCardStack> createState() => _TiltCardStackState();
+}
+
+class _TiltCardStackState extends State<TiltCardStack> {
+  int _front = 0; // index of the front card in widget.cards
 
   // Each back card is slightly turned so the stack looks hand-placed.
   static const _baseAngles = [0.0, -0.07, 0.06];
 
   @override
+  void didUpdateWidget(TiltCardStack old) {
+    super.didUpdateWidget(old);
+    // The list changed (a new scan, a deleted one): stay inside it.
+    if (_front >= widget.cards.length) _front = 0;
+  }
+
+  /// A quick horizontal swipe: left = older card, right = newer card.
+  void _onSwipe(DragEndDetails details) {
+    final speed = details.primaryVelocity ?? 0;
+    if (speed < -200 && _front < widget.cards.length - 1) {
+      setState(() => _front++);
+    } else if (speed > 200 && _front > 0) {
+      setState(() => _front--);
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final shown = cards.take(3).toList();
+    final shown = widget.cards.skip(_front).take(3).toList();
+    final reduced = Motion.isReduced(context);
 
-    return SizedBox(
-      height: height,
+    final stack = SizedBox(
+      height: widget.height,
       child: GyroTilt(
         maxTilt: 0.35,
         builder: (context, tilt) {
@@ -75,11 +110,41 @@ class TiltCardStack extends StatelessWidget {
               ),
               // Layer 3: the cards, back to front (the front is drawn last).
               for (var i = shown.length - 1; i >= 0; i--)
-                Center(child: _buildCard(shown[i], i, tilt)),
+                Center(
+                  child: AnimatedSwitcher(
+                    duration: reduced
+                        ? Duration.zero
+                        : const Duration(milliseconds: 220),
+                    child: KeyedSubtree(
+                      key: ValueKey(_front + i),
+                      child: _buildCard(shown[i], i, tilt),
+                    ),
+                  ),
+                ),
             ],
           );
         },
       ),
+    );
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onHorizontalDragEnd: _onSwipe,
+          onTap: widget.onTap == null ? null : () => widget.onTap!(_front),
+          child: stack,
+        ),
+        // "3 / 12": where we are in the scans (only when there are several).
+        if (widget.cards.length > 1) ...[
+          const SizedBox(height: 12),
+          Text(
+            '${_front + 1} / ${widget.cards.length}',
+            style: theme.textTheme.labelSmall,
+          ),
+        ],
+      ],
     );
   }
 

@@ -5,6 +5,7 @@ import '../l10n/app_localizations.dart';
 import '../models/meal_plan.dart';
 import '../models/product.dart';
 import '../services/ai_service.dart';
+import '../services/feedback_service.dart';
 import '../services/gym_service.dart';
 import '../services/nutrition_calc_service.dart';
 import '../services/personal_score_service.dart';
@@ -12,11 +13,13 @@ import '../services/profile_service.dart';
 import '../theme.dart';
 import '../widgets/ai_insight_card.dart';
 import '../widgets/allergy_banner.dart';
+import '../widgets/feedback_buttons.dart';
 import '../widgets/meal_card.dart';
 import '../widgets/medical_disclaimer.dart';
 import '../widgets/section_title.dart';
+import '../widgets/sources_list.dart';
 
-/// A 1-day meal plan made by Gemini for the Gym targets, plus the plans
+/// A 1-day meal plan made by the AI server for the Gym targets, plus the plans
 /// the user saved (Supabase meal_plans).
 class MealPlanScreen extends StatefulWidget {
   const MealPlanScreen({super.key});
@@ -53,9 +56,10 @@ class _MealPlanScreenState extends State<MealPlanScreen> {
     }
   }
 
-  /// Asks Gemini for a plan. Safety net: we check the plan ourselves
-  /// against the user's allergies (same keyword rules as the scanner)
-  /// and ask again (max 2 times) if the AI made a mistake.
+  /// Asks the AI server for a plan. Safety net (BF16): we check the plan
+  /// ourselves against the user's allergies (same keyword rules as the
+  /// scanner) and ask again (max 2 times) if the AI made a mistake.
+  /// A plan without meals carries the server's message (plan.notice).
   Future<void> _generate() async {
     final targets = _targets;
     if (targets == null) return;
@@ -71,7 +75,7 @@ class _MealPlanScreenState extends State<MealPlanScreen> {
         targets,
         ProfileService.instance.current,
       );
-      if (plan == null) break;
+      if (plan == null || plan.meals.isEmpty) break;
       allergens = _allergensIn(plan);
       if (allergens.isEmpty) break;
     }
@@ -150,6 +154,8 @@ class _MealPlanScreenState extends State<MealPlanScreen> {
             Text(t.mealPlanLoading, style: theme.textTheme.bodyLarge)
           else if (_aiFailed)
             AiUnavailableNote(text: t.aiUnavailableMealPlan)
+          else if (plan != null && plan.meals.isEmpty)
+            AiUnavailableNote(text: plan.notice ?? t.aiUnavailableMealPlan)
           else if (plan != null) ...[
             if (_allergensInPlan.isNotEmpty) ...[
               AllergyBanner(allergens: _allergensInPlan),
@@ -163,6 +169,18 @@ class _MealPlanScreenState extends State<MealPlanScreen> {
               'C ${plan.carbs} g · F ${plan.fat} g',
               style: AppTheme.mono(size: 13, weight: FontWeight.w600),
             ),
+            SourcesList(sources: plan.sources),
+            if (plan.sources.isNotEmpty)
+              FeedbackButtons(
+                // A new plan = new buttons (not the vote of the last one).
+                key: ObjectKey(plan),
+                kind: FeedbackKind.mealPlan,
+                answer: [
+                  for (final m in plan.meals)
+                    '${m.meal}: ${m.foods.join(', ')}',
+                ].join('\n'),
+                sources: plan.sources,
+              ),
           ],
           const SizedBox(height: 20),
           Row(
@@ -177,7 +195,9 @@ class _MealPlanScreenState extends State<MealPlanScreen> {
               const SizedBox(width: 12),
               Expanded(
                 child: FilledButton.icon(
-                  onPressed: (plan == null || _loading) ? null : _save,
+                  onPressed: (plan == null || plan.meals.isEmpty || _loading)
+                      ? null
+                      : _save,
                   icon: const Icon(Icons.favorite_outline),
                   label: Text(t.save),
                 ),

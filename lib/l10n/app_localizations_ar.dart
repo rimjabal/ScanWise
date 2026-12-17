@@ -104,18 +104,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String get dietLactose => 'عدم تحمل اللاكتوز';
 
   @override
-  String get dietNutAllergy => 'حساسية المكسرات';
-
-  @override
-  String get dietPregnant => 'حامل';
-
-  @override
-  String get dietAthlete => 'رياضي';
-
-  @override
-  String get dietWeightLoss => 'إنقاص الوزن';
-
-  @override
   String get dietDiabeticHint => 'المنتجات السكرية تحصل على نقاط أقل';
 
   @override
@@ -132,19 +120,6 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get dietLactoseHint => 'تنبيه عند وجود الحليب';
-
-  @override
-  String get dietNutAllergyHint => 'تنبيه عند وجود المكسرات أو الفول السوداني';
-
-  @override
-  String get dietPregnantHint =>
-      'تنبيه عند وجود الكحول أو الكافيين أو مضافات خطرة';
-
-  @override
-  String get dietAthleteHint => 'مكافأة للمنتجات الغنية بالبروتين';
-
-  @override
-  String get dietWeightLossHint => 'المنتجات الغنية بالسعرات تحصل على نقاط أقل';
 
   @override
   String get profileTitle => 'ملفك الشخصي.';
@@ -259,9 +234,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String get noteMilk => 'يحتوي على الحليب (اللاكتوز)';
 
   @override
-  String get noteNuts => 'يحتوي على المكسرات أو الفول السوداني';
-
-  @override
   String get notePork => 'يحتوي على لحم الخنزير';
 
   @override
@@ -277,25 +249,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get noteAnimal => 'يحتوي على منتجات حيوانية';
 
   @override
-  String get notePregnancy => 'مكون يجب تجنبه أثناء الحمل';
-
-  @override
   String get noteSugar => 'سكر زائد بالنسبة لملفك';
-
-  @override
-  String get noteCalories => 'غني بالسعرات الحرارية';
-
-  @override
-  String get noteCaffeine => 'يحتوي على الكافيين';
-
-  @override
-  String get noteRiskyAdditive => 'مضاف عالي الخطورة';
-
-  @override
-  String get noteProtein => 'غني بالبروتين';
-
-  @override
-  String get noteFiber => 'غني بالألياف';
 
   @override
   String get analyzing => 'جارٍ التحليل…';
@@ -311,10 +265,6 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get notForYou => 'غير موصى به لملفك';
-
-  @override
-  String get cosmeticFormula =>
-      'تقييم التجميل: أسوأ مكون يحدد المستوى (بدون خطر 100، محدود 75، متوسط 45، مرتفع 20)، ثم كل مكون خطر آخر ينقص 3 نقاط.';
 
   @override
   String get nutrition => 'التغذية';
@@ -360,9 +310,6 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get noAdditives => 'بدون مضافات. ممتاز!';
-
-  @override
-  String get noRiskyIngredients => 'لم يتم العثور على أي مكون خطر.';
 
   @override
   String get noDescription => 'غير موجود في قاعدتنا بعد.';
@@ -437,28 +384,35 @@ class AppLocalizationsAr extends AppLocalizations {
   String get aiThinking => 'الذكاء الاصطناعي يقرأ الملصق…';
 
   @override
+  String get sourcesTitle => 'المصادر';
+
+  @override
+  String get aiBadge => 'ذكاء ScanWise';
+
+  @override
   String get aiUnavailable =>
       'الذكاء الاصطناعي غير متاح. التقييم أعلاه محسوب على هاتفك بصيغتنا الخاصة.';
 
   @override
   String get aiUnavailableChat =>
-      'الذكاء الاصطناعي غير متاح حالياً (لا إنترنت أو لا مفتاح API). اطلع على التقييم والمضافات في صفحة المنتج.';
+      'الذكاء الاصطناعي غير متاح حالياً (لا إنترنت، أو تعذّر الوصول إلى خادم ScanWise للذكاء الاصطناعي). التقييمات وتنبيهات الحساسية تعمل دائماً على هاتفك.';
 
   @override
   String get aiUnavailableLocal =>
-      'الذكاء الاصطناعي غير متاح: تقدير مبني فقط على المضافات (E…) الموجودة في النص.';
+      'الذكاء الاصطناعي غير متاح: لا يوجد شرح حالياً. التقدير أعلاه يعتمد فقط على المضافات (E…) الموجودة في النص.';
 
   @override
   String get chatTitle => 'اسأل ما تشاء.';
 
   @override
-  String get chatIntro => 'الإجابات تعتمد على بيانات المنتج وملفك الشخصي.';
+  String get chatIntro =>
+      'هذه المحادثة تخص هذا المنتج فقط: قيمه الغذائية وتقييماته وملفك الصحي.';
 
   @override
-  String get suggestTraining => 'هل يمكنني تناوله قبل التمرين؟';
+  String get suggestGoodForMe => 'هل هو مناسب لي؟';
 
   @override
-  String get suggestKids => 'هل هو مناسب للأطفال؟';
+  String get suggestHowMuch => 'ما الكمية التي يمكنني تناولها منه؟';
 
   @override
   String get suggestDaily => 'هل يمكنني تناوله كل يوم؟';
@@ -522,6 +476,20 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get noAlternatives => 'لم يتم العثور على منتج أفضل في هذه الفئة.';
+
+  @override
+  String get alternativesFailed => 'تعذّر تحميل البدائل حاليًا.';
+
+  @override
+  String get productSuitsYou =>
+      'هذا المنتج مناسب لملفك الصحي: لا حاجة لاستبداله.';
+
+  @override
+  String get showAlternatives => 'عرض البدائل على أي حال';
+
+  @override
+  String get noAiIdeas =>
+      'لم يجد الذكاء الاصطناعي فكرة موثوقة في وثائقه لهذا المنتج.';
 
   @override
   String get aiIdeas => 'اقتراحات الذكاء الاصطناعي';
@@ -623,13 +591,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String get dietHighCholesterolHint => 'تنبيه للدهون المشبعة والزيوت المهدرجة';
 
   @override
-  String get dietThyroid => 'الغدة الدرقية / تضخمها';
-
-  @override
-  String get dietThyroidHint =>
-      'ملاحظات إعلامية فقط (الصويا، الملح المعالج باليود…) بدون خصم';
-
-  @override
   String get noteSaltVeryHigh =>
       'مالح جداً (أكثر من 2 غ/100 غ): غير موصى به مع ارتفاع الضغط';
 
@@ -646,18 +607,6 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get noteTransFat =>
       'يحتوي على زيت مهدرج (دهون متحولة): يُتجنب مع ارتفاع الكوليسترول';
-
-  @override
-  String get noteThyroidSoy =>
-      'يحتوي على الصويا التي قد تقلل امتصاص علاج الغدة الدرقية. استشر طبيبك.';
-
-  @override
-  String get noteThyroidGoitrogens =>
-      'يحتوي على أطعمة قد تؤثر على الغدة الدرقية (الملفوف، المنيهوت، الدخن). غالباً لا بأس بها مطبوخة وبكميات عادية. استشر طبيبك.';
-
-  @override
-  String get noteThyroidIodizedSalt =>
-      'يحتوي على ملح معالج باليود. تختلف الحاجة لليود بين قصور وفرط نشاط الغدة الدرقية. استشر طبيبك.';
 
   @override
   String get allergenGluten => 'الغلوتين';
@@ -706,9 +655,6 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get allergyTracesTitle => 'قد يحتوي على آثار من مادة تسبب لك الحساسية';
-
-  @override
-  String get healthNotesTitle => 'ملاحظات صحية';
 
   @override
   String get notMedicalAdvice => 'هذه ليست نصيحة طبية — استشر طبيباً.';
@@ -778,7 +724,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get estimatedByAi => 'تقدير الذكاء الاصطناعي';
 
   @override
-  String get gym => 'الرياضة';
+  String get gym => 'الاحتياجات والمتابعة';
 
   @override
   String get foodTab => 'الأطعمة';
@@ -924,7 +870,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get aiUnavailableMealPlan =>
-      'الذكاء الاصطناعي غير متاح: الخطط تحتاج إلى الإنترنت ومفتاح Gemini. أهدافك أعلاه تبقى صالحة.';
+      'الذكاء الاصطناعي غير متاح: الخطط تحتاج إلى خادم ScanWise للذكاء الاصطناعي. أهدافك أعلاه تبقى صالحة.';
 
   @override
   String get mealPlanSaved => 'تم حفظ الخطة';
@@ -967,4 +913,69 @@ class AppLocalizationsAr extends AppLocalizations {
   String madeBy(String name) {
     return '© 2026 · من إنجاز $name';
   }
+
+  @override
+  String get askNutritionQuestion => 'اطرح سؤالاً عن التغذية';
+
+  @override
+  String get chatGeneralTitle => 'أسئلة التغذية';
+
+  @override
+  String get chatIntroGeneral =>
+      'الإجابات مأخوذة فقط من وثائق ScanWise المعتمدة ومن ملفك الصحي، مع مصادرها. يمكنك أيضًا السؤال عن المنتجات التي مسحتها.';
+
+  @override
+  String get suggestGeneral1 => 'ما هو الفطور المناسب لمرضى السكري من النوع 2؟';
+
+  @override
+  String get suggestGeneral2 => 'كيف أقلل من الملح في طعامي؟';
+
+  @override
+  String get suggestGeneral3 => 'ما هي الأطعمة الغنية بالألياف؟';
+
+  @override
+  String alternativesHidden(int count) {
+    return 'تم إخفاء $count من الاقتراحات: غير مناسبة لملفك.';
+  }
+
+  @override
+  String get feedbackQuestion => 'مفيد؟';
+
+  @override
+  String get feedbackUseful => 'مفيد';
+
+  @override
+  String get feedbackNotUseful => 'غير مفيد';
+
+  @override
+  String get feedbackThanks => 'شكراً على رأيك.';
+
+  @override
+  String get feedbackFailed => 'تعذّر إرسال رأيك. تحقق من اتصالك.';
+
+  @override
+  String get undo => 'تراجع';
+
+  @override
+  String get copied => 'تم النسخ';
+
+  @override
+  String get deleteChat => 'حذف المحادثة';
+
+  @override
+  String get deleteChatConfirm =>
+      'حذف كل رسائل هذه المحادثة؟ لا يمكن التراجع عن ذلك.';
+
+  @override
+  String get chatDeleted => 'تم حذف المحادثة.';
+
+  @override
+  String get chatDeleteFailed => 'تعذّر حذف المحادثة. تحقّق من اتصالك.';
+
+  @override
+  String get seeAllHistory => 'عرض كل السجل';
+
+  @override
+  String get pressBackAgainToExit =>
+      'اضغط على رجوع مرة أخرى للخروج من ScanWise';
 }

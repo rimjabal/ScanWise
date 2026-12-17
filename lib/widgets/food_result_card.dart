@@ -8,7 +8,6 @@ import '../services/personal_score_service.dart';
 import '../services/profile_service.dart';
 import '../theme.dart';
 import 'allergy_banner.dart';
-import 'health_notes.dart';
 import 'medical_disclaimer.dart';
 import 'nutrient_bar.dart';
 import 'profile_warning_banner.dart';
@@ -169,10 +168,6 @@ class FoodResultCard extends StatelessWidget {
               ),
             ),
           ),
-        if (check.infoNotes.isNotEmpty) ...[
-          const SizedBox(height: 16),
-          HealthNotes(notes: check.infoNotes),
-        ],
         if (hasWarning) const MedicalDisclaimer(),
 
         const SizedBox(height: 24),

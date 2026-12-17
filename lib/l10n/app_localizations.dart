@@ -79,8 +79,7 @@ abstract class AppLocalizations {
   /// delegates.
   ///
   /// Returns a list of localizations delegates containing this delegate along with
-  /// GlobalMaterialLocalizations.delegate, GlobalCupertinoLocalizations.delegate,
-  /// and GlobalWidgetsLocalizations.delegate.
+  /// GlobalMaterialLocalizations.delegates.
   ///
   /// Additional delegates can be added by appending to this list in
   /// MaterialApp. This list does not have to be used at all if a custom list
@@ -88,9 +87,7 @@ abstract class AppLocalizations {
   static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
       <LocalizationsDelegate<dynamic>>[
         delegate,
-        GlobalMaterialLocalizations.delegate,
-        GlobalCupertinoLocalizations.delegate,
-        GlobalWidgetsLocalizations.delegate,
+        ...GlobalMaterialLocalizations.delegates,
       ];
 
   /// A list of this localizations delegate's supported locales.
@@ -286,30 +283,6 @@ abstract class AppLocalizations {
   /// **'Lactose intolerant'**
   String get dietLactose;
 
-  /// No description provided for @dietNutAllergy.
-  ///
-  /// In en, this message translates to:
-  /// **'Nut allergy'**
-  String get dietNutAllergy;
-
-  /// No description provided for @dietPregnant.
-  ///
-  /// In en, this message translates to:
-  /// **'Pregnant'**
-  String get dietPregnant;
-
-  /// No description provided for @dietAthlete.
-  ///
-  /// In en, this message translates to:
-  /// **'Athlete'**
-  String get dietAthlete;
-
-  /// No description provided for @dietWeightLoss.
-  ///
-  /// In en, this message translates to:
-  /// **'Weight loss'**
-  String get dietWeightLoss;
-
   /// No description provided for @dietDiabeticHint.
   ///
   /// In en, this message translates to:
@@ -345,30 +318,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Warns when milk is present'**
   String get dietLactoseHint;
-
-  /// No description provided for @dietNutAllergyHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Warns about nuts and peanuts'**
-  String get dietNutAllergyHint;
-
-  /// No description provided for @dietPregnantHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Warns about alcohol, caffeine and risky additives'**
-  String get dietPregnantHint;
-
-  /// No description provided for @dietAthleteHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Protein-rich products get a bonus'**
-  String get dietAthleteHint;
-
-  /// No description provided for @dietWeightLossHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Calorie-dense products are scored lower'**
-  String get dietWeightLossHint;
 
   /// No description provided for @profileTitle.
   ///
@@ -586,12 +535,6 @@ abstract class AppLocalizations {
   /// **'Contains milk (lactose)'**
   String get noteMilk;
 
-  /// No description provided for @noteNuts.
-  ///
-  /// In en, this message translates to:
-  /// **'Contains nuts or peanuts'**
-  String get noteNuts;
-
   /// No description provided for @notePork.
   ///
   /// In en, this message translates to:
@@ -622,47 +565,11 @@ abstract class AppLocalizations {
   /// **'Contains animal products'**
   String get noteAnimal;
 
-  /// No description provided for @notePregnancy.
-  ///
-  /// In en, this message translates to:
-  /// **'Ingredient to avoid during pregnancy'**
-  String get notePregnancy;
-
   /// No description provided for @noteSugar.
   ///
   /// In en, this message translates to:
   /// **'Too much sugar for your profile'**
   String get noteSugar;
-
-  /// No description provided for @noteCalories.
-  ///
-  /// In en, this message translates to:
-  /// **'High in calories'**
-  String get noteCalories;
-
-  /// No description provided for @noteCaffeine.
-  ///
-  /// In en, this message translates to:
-  /// **'Contains caffeine'**
-  String get noteCaffeine;
-
-  /// No description provided for @noteRiskyAdditive.
-  ///
-  /// In en, this message translates to:
-  /// **'High-risk additive'**
-  String get noteRiskyAdditive;
-
-  /// No description provided for @noteProtein.
-  ///
-  /// In en, this message translates to:
-  /// **'Rich in protein'**
-  String get noteProtein;
-
-  /// No description provided for @noteFiber.
-  ///
-  /// In en, this message translates to:
-  /// **'Rich in fiber'**
-  String get noteFiber;
 
   /// No description provided for @analyzing.
   ///
@@ -693,12 +600,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Not recommended for your profile'**
   String get notForYou;
-
-  /// No description provided for @cosmeticFormula.
-  ///
-  /// In en, this message translates to:
-  /// **'Cosmetic score: the worst ingredient sets the level (none 100, limited 75, moderate 45, high 20), then each other risky ingredient removes 3 points.'**
-  String get cosmeticFormula;
 
   /// No description provided for @nutrition.
   ///
@@ -789,12 +690,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No additives. Great!'**
   String get noAdditives;
-
-  /// No description provided for @noRiskyIngredients.
-  ///
-  /// In en, this message translates to:
-  /// **'No risky ingredient found.'**
-  String get noRiskyIngredients;
 
   /// No description provided for @noDescription.
   ///
@@ -934,6 +829,18 @@ abstract class AppLocalizations {
   /// **'The AI is reading the label…'**
   String get aiThinking;
 
+  /// No description provided for @sourcesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sources'**
+  String get sourcesTitle;
+
+  /// No description provided for @aiBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'ScanWise AI'**
+  String get aiBadge;
+
   /// No description provided for @aiUnavailable.
   ///
   /// In en, this message translates to:
@@ -943,13 +850,13 @@ abstract class AppLocalizations {
   /// No description provided for @aiUnavailableChat.
   ///
   /// In en, this message translates to:
-  /// **'AI unavailable right now (no internet or no API key). Check the score and the additives on the product page.'**
+  /// **'AI unavailable right now (no internet, or the ScanWise AI server can\'t be reached). Scores and allergy alerts still work on your phone.'**
   String get aiUnavailableChat;
 
   /// No description provided for @aiUnavailableLocal.
   ///
   /// In en, this message translates to:
-  /// **'AI unavailable: estimate based only on the additives (E-numbers) found in the text.'**
+  /// **'AI unavailable: no explanation for now. The estimate above uses only the additives (E-numbers) found in the text.'**
   String get aiUnavailableLocal;
 
   /// No description provided for @chatTitle.
@@ -961,20 +868,20 @@ abstract class AppLocalizations {
   /// No description provided for @chatIntro.
   ///
   /// In en, this message translates to:
-  /// **'Answers use this product\'s data and your profile.'**
+  /// **'This conversation is only about this product: its values, its scores and your health profile.'**
   String get chatIntro;
 
-  /// No description provided for @suggestTraining.
+  /// No description provided for @suggestGoodForMe.
   ///
   /// In en, this message translates to:
-  /// **'Can I eat this before training?'**
-  String get suggestTraining;
+  /// **'Is it good for me?'**
+  String get suggestGoodForMe;
 
-  /// No description provided for @suggestKids.
+  /// No description provided for @suggestHowMuch.
   ///
   /// In en, this message translates to:
-  /// **'Is it OK for kids?'**
-  String get suggestKids;
+  /// **'How much of it can I have?'**
+  String get suggestHowMuch;
 
   /// No description provided for @suggestDaily.
   ///
@@ -1101,6 +1008,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No better product found in this category.'**
   String get noAlternatives;
+
+  /// No description provided for @alternativesFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load the alternatives right now.'**
+  String get alternativesFailed;
+
+  /// No description provided for @productSuitsYou.
+  ///
+  /// In en, this message translates to:
+  /// **'This product suits your profile: no need to replace it.'**
+  String get productSuitsYou;
+
+  /// No description provided for @showAlternatives.
+  ///
+  /// In en, this message translates to:
+  /// **'Show alternatives anyway'**
+  String get showAlternatives;
+
+  /// No description provided for @noAiIdeas.
+  ///
+  /// In en, this message translates to:
+  /// **'The AI found no reliable idea in its documents for this product.'**
+  String get noAiIdeas;
 
   /// No description provided for @aiIdeas.
   ///
@@ -1282,18 +1213,6 @@ abstract class AppLocalizations {
   /// **'Saturated fat and hydrogenated oils are flagged'**
   String get dietHighCholesterolHint;
 
-  /// No description provided for @dietThyroid.
-  ///
-  /// In en, this message translates to:
-  /// **'Thyroid / goitre'**
-  String get dietThyroid;
-
-  /// No description provided for @dietThyroidHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Information notes only (soy, iodized salt…), no penalty'**
-  String get dietThyroidHint;
-
   /// No description provided for @noteSaltVeryHigh.
   ///
   /// In en, this message translates to:
@@ -1323,24 +1242,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Contains hydrogenated oil (trans fat): avoid with high cholesterol'**
   String get noteTransFat;
-
-  /// No description provided for @noteThyroidSoy.
-  ///
-  /// In en, this message translates to:
-  /// **'Contains soy, which can reduce the absorption of thyroid treatment. Ask your doctor.'**
-  String get noteThyroidSoy;
-
-  /// No description provided for @noteThyroidGoitrogens.
-  ///
-  /// In en, this message translates to:
-  /// **'Contains goitrogenic foods (cabbage family, cassava, millet). Usually fine cooked and in normal amounts. Ask your doctor.'**
-  String get noteThyroidGoitrogens;
-
-  /// No description provided for @noteThyroidIodizedSalt.
-  ///
-  /// In en, this message translates to:
-  /// **'Contains iodized salt. Iodine needs differ between hypo- and hyperthyroidism. Ask your doctor.'**
-  String get noteThyroidIodizedSalt;
 
   /// No description provided for @allergenGluten.
   ///
@@ -1437,12 +1338,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'May contain traces of your allergen'**
   String get allergyTracesTitle;
-
-  /// No description provided for @healthNotesTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Health notes'**
-  String get healthNotesTitle;
 
   /// No description provided for @notMedicalAdvice.
   ///
@@ -1573,7 +1468,7 @@ abstract class AppLocalizations {
   /// No description provided for @gym.
   ///
   /// In en, this message translates to:
-  /// **'Gym'**
+  /// **'Needs & tracking'**
   String get gym;
 
   /// No description provided for @foodTab.
@@ -1843,7 +1738,7 @@ abstract class AppLocalizations {
   /// No description provided for @aiUnavailableMealPlan.
   ///
   /// In en, this message translates to:
-  /// **'AI unavailable: meal plans need internet and a Gemini key. Your targets above still work.'**
+  /// **'AI unavailable: meal plans need the ScanWise AI server. Your targets above still work.'**
   String get aiUnavailableMealPlan;
 
   /// No description provided for @mealPlanSaved.
@@ -1923,6 +1818,126 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'© 2026 · Made by {name}'**
   String madeBy(String name);
+
+  /// No description provided for @askNutritionQuestion.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask a nutrition question'**
+  String get askNutritionQuestion;
+
+  /// No description provided for @chatGeneralTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Nutrition questions'**
+  String get chatGeneralTitle;
+
+  /// No description provided for @chatIntroGeneral.
+  ///
+  /// In en, this message translates to:
+  /// **'Answers come only from ScanWise\'s validated documents and your health profile, with their sources. You can also ask about the products you scanned.'**
+  String get chatIntroGeneral;
+
+  /// No description provided for @suggestGeneral1.
+  ///
+  /// In en, this message translates to:
+  /// **'Which breakfast suits type 2 diabetes?'**
+  String get suggestGeneral1;
+
+  /// No description provided for @suggestGeneral2.
+  ///
+  /// In en, this message translates to:
+  /// **'How can I eat less salt?'**
+  String get suggestGeneral2;
+
+  /// No description provided for @suggestGeneral3.
+  ///
+  /// In en, this message translates to:
+  /// **'Which foods are rich in fiber?'**
+  String get suggestGeneral3;
+
+  /// No description provided for @alternativesHidden.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} suggestion(s) hidden: not suitable for your profile.'**
+  String alternativesHidden(int count);
+
+  /// No description provided for @feedbackQuestion.
+  ///
+  /// In en, this message translates to:
+  /// **'Useful?'**
+  String get feedbackQuestion;
+
+  /// No description provided for @feedbackUseful.
+  ///
+  /// In en, this message translates to:
+  /// **'Useful'**
+  String get feedbackUseful;
+
+  /// No description provided for @feedbackNotUseful.
+  ///
+  /// In en, this message translates to:
+  /// **'Not useful'**
+  String get feedbackNotUseful;
+
+  /// No description provided for @feedbackThanks.
+  ///
+  /// In en, this message translates to:
+  /// **'Thanks for your feedback.'**
+  String get feedbackThanks;
+
+  /// No description provided for @feedbackFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t send your feedback. Check your connection.'**
+  String get feedbackFailed;
+
+  /// No description provided for @undo.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo'**
+  String get undo;
+
+  /// No description provided for @copied.
+  ///
+  /// In en, this message translates to:
+  /// **'Copied'**
+  String get copied;
+
+  /// No description provided for @deleteChat.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete conversation'**
+  String get deleteChat;
+
+  /// No description provided for @deleteChatConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete all the messages of this conversation? This can\'t be undone.'**
+  String get deleteChatConfirm;
+
+  /// No description provided for @chatDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Conversation deleted.'**
+  String get chatDeleted;
+
+  /// No description provided for @chatDeleteFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t delete the conversation. Check your connection.'**
+  String get chatDeleteFailed;
+
+  /// No description provided for @seeAllHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'See all history'**
+  String get seeAllHistory;
+
+  /// No description provided for @pressBackAgainToExit.
+  ///
+  /// In en, this message translates to:
+  /// **'Press Back again to leave ScanWise'**
+  String get pressBackAgainToExit;
 }
 
 class _AppLocalizationsDelegate
