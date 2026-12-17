@@ -411,13 +411,13 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get chatIntro =>
-      'Les réponses utilisent les données du produit et votre profil.';
+      'Cette conversation porte uniquement sur ce produit : ses valeurs, ses scores et votre profil santé.';
 
   @override
-  String get suggestTraining => 'Puis-je en manger avant le sport ?';
+  String get suggestGoodForMe => 'Est-ce bon pour moi ?';
 
   @override
-  String get suggestKids => 'Est-ce adapté aux enfants ?';
+  String get suggestHowMuch => 'Quelle quantité puis-je en prendre ?';
 
   @override
   String get suggestDaily => 'Puis-je en consommer tous les jours ?';
@@ -484,6 +484,21 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get noAlternatives =>
       'Aucun meilleur produit trouvé dans cette catégorie.';
+
+  @override
+  String get alternativesFailed =>
+      'Impossible de charger les alternatives pour le moment.';
+
+  @override
+  String get productSuitsYou =>
+      'Ce produit convient à votre profil : pas besoin de le remplacer.';
+
+  @override
+  String get showAlternatives => 'Voir des alternatives quand même';
+
+  @override
+  String get noAiIdeas =>
+      'L\'IA n\'a pas trouvé d\'idée fiable dans ses documents pour ce produit.';
 
   @override
   String get aiIdeas => 'Idées de l\'IA';
@@ -928,7 +943,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get chatIntroGeneral =>
-      'Les réponses viennent uniquement des documents validés de ScanWise et de votre profil santé, avec leurs sources.';
+      'Les réponses viennent uniquement des documents validés de ScanWise et de votre profil santé, avec leurs sources. Vous pouvez aussi poser des questions sur les produits que vous avez scannés.';
 
   @override
   String get suggestGeneral1 =>

@@ -6,6 +6,7 @@ import '../models/ai_results.dart';
 import '../models/product.dart';
 import '../models/score_result.dart';
 import '../services/ai_service.dart';
+import '../services/chat_context_service.dart';
 import '../services/chat_history_service.dart';
 import '../services/profile_service.dart';
 import '../services/score_service.dart';
@@ -17,8 +18,11 @@ import '../widgets/medical_disclaimer.dart';
 /// the ScanWise AI server answers from its knowledge base, with sources,
 /// using the user's health profile.
 ///  - opened from a product page: [product] is the context of the chat,
+///    and the answers are about that product only (each product has its
+///    own conversation),
 ///  - opened from Home or the menu: [product] is null, general questions
-///    (BF13).
+///    (BF13). This chat also knows the user's recent scans and their
+///    chats, so the user can ask about a product scanned before.
 /// Long-press a message to copy it; the bin in the top bar deletes the
 /// conversation; "Retry" resends a question the server could not answer.
 class ChatScreen extends StatefulWidget {
@@ -38,6 +42,8 @@ class _ChatScreenState extends State<ChatScreen> {
   bool _waiting = false; // waiting for the AI server
   bool _listening = false; // microphone on
   String? _failedQuestion; // last question with no answer (server down)
+  // General chat only: the recent scans, loaded once when the chat opens.
+  Future<List<Map<String, dynamic>>>? _scans;
 
   @override
   void initState() {
@@ -46,6 +52,7 @@ class _ChatScreenState extends State<ChatScreen> {
     if (product != null) {
       _score = ScoreService.score(product, ProfileService.instance.current);
     }
+    if (product == null) _scans = ChatContextService.recentScans();
     _loadPreviousMessages();
   }
 
@@ -79,12 +86,19 @@ class _ChatScreenState extends State<ChatScreen> {
     });
     _scrollToBottom();
 
+    List<Map<String, dynamic>> scans = const [];
+    try {
+      scans = await _scans ?? const [];
+    } catch (_) {
+      // no scans: the general chat still answers general questions
+    }
     final answer = await AiService.chat(
       widget.product,
       _score,
       ProfileService.instance.current,
       history,
       question,
+      scanned: scans,
     );
     if (!mounted) return;
     final reply = ChatMessage(
@@ -228,7 +242,7 @@ class _ChatScreenState extends State<ChatScreen> {
     final product = widget.product;
     final suggestions = product == null
         ? [t.suggestGeneral1, t.suggestGeneral2, t.suggestGeneral3]
-        : [t.suggestTraining, t.suggestKids, t.suggestDaily];
+        : [t.suggestGoodForMe, t.suggestDaily, t.suggestHowMuch];
 
     return Scaffold(
       appBar: AppBar(

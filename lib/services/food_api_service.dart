@@ -23,6 +23,11 @@ class FoodApiService {
       'labels_tags,categories_tags,allergens_tags,traces_tags,ingredients_analysis_tags,'
       'countries_tags';
 
+  // Alternatives already found, by barcode and language. Open Food Facts
+  // limits how often its search can be called: asking again for the same
+  // product (scrolling back, opening it twice) would be refused.
+  static final _alternatives = <String, List<Product>>{};
+
   /// Looks for a barcode in Open Food Facts.
   /// Returns null if the product doesn't exist.
   /// Throws an exception if there is no internet.
@@ -52,17 +57,32 @@ class FoodApiService {
   /// 1. We search the most specific category, products sold in Morocco first.
   /// 2. If we find less than 3, we also search worldwide.
   /// 3. We compute OUR score for each one and keep the better ones.
+  ///
+  /// The result is kept in memory, so the same product is searched once.
+  /// Throws an exception if Open Food Facts can't answer (no internet, too
+  /// many searches): a failure must not look like "no better product".
   static Future<List<Product>> searchAlternatives(
     Product product, {
     String lang = 'fr',
   }) async {
+    final key = '${product.barcode}/$lang';
+    final saved = _alternatives[key];
+    if (saved != null) return saved;
+
     final category = product.mainCategory;
     if (category == null) return [];
     final currentScore = ScoreService.score(product, null).general;
 
     final results = <String, Product>{};
     for (final country in ['en:morocco', null]) {
-      final found = await _search(category, country, lang);
+      List<Product> found;
+      try {
+        found = await _search(category, country, lang);
+      } catch (_) {
+        // The worldwide search failed but Morocco gave some: keep those.
+        if (results.isEmpty) rethrow;
+        break;
+      }
       for (final p in found) {
         if (p.barcode != product.barcode && p.name.isNotEmpty) {
           results.putIfAbsent(p.barcode, () => p);
@@ -85,7 +105,7 @@ class FoodApiService {
       if (diff != 0) return diff;
       return (b.isSoldInMorocco ? 1 : 0) - (a.isSoldInMorocco ? 1 : 0);
     });
-    return better.take(8).toList();
+    return _alternatives[key] = better.take(8).toList();
   }
 
   static Future<List<Product>> _search(
@@ -106,8 +126,9 @@ class FoodApiService {
     final response = await http
         .get(url, headers: _headers)
         .timeout(const Duration(seconds: 15));
-    if (response.statusCode != 200) return [];
-
+    if (response.statusCode != 200) {
+      throw Exception('HTTP ${response.statusCode}');
+    }
     final body = jsonDecode(response.body) as Map<String, dynamic>;
     final list = (body['products'] as List?) ?? [];
     return list.map((json) => Product.fromApi(json, lang: lang)).toList();

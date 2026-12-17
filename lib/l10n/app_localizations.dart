@@ -868,20 +868,20 @@ abstract class AppLocalizations {
   /// No description provided for @chatIntro.
   ///
   /// In en, this message translates to:
-  /// **'Answers use this product\'s data and your profile.'**
+  /// **'This conversation is only about this product: its values, its scores and your health profile.'**
   String get chatIntro;
 
-  /// No description provided for @suggestTraining.
+  /// No description provided for @suggestGoodForMe.
   ///
   /// In en, this message translates to:
-  /// **'Can I eat this before training?'**
-  String get suggestTraining;
+  /// **'Is it good for me?'**
+  String get suggestGoodForMe;
 
-  /// No description provided for @suggestKids.
+  /// No description provided for @suggestHowMuch.
   ///
   /// In en, this message translates to:
-  /// **'Is it OK for kids?'**
-  String get suggestKids;
+  /// **'How much of it can I have?'**
+  String get suggestHowMuch;
 
   /// No description provided for @suggestDaily.
   ///
@@ -1008,6 +1008,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No better product found in this category.'**
   String get noAlternatives;
+
+  /// No description provided for @alternativesFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load the alternatives right now.'**
+  String get alternativesFailed;
+
+  /// No description provided for @productSuitsYou.
+  ///
+  /// In en, this message translates to:
+  /// **'This product suits your profile: no need to replace it.'**
+  String get productSuitsYou;
+
+  /// No description provided for @showAlternatives.
+  ///
+  /// In en, this message translates to:
+  /// **'Show alternatives anyway'**
+  String get showAlternatives;
+
+  /// No description provided for @noAiIdeas.
+  ///
+  /// In en, this message translates to:
+  /// **'The AI found no reliable idea in its documents for this product.'**
+  String get noAiIdeas;
 
   /// No description provided for @aiIdeas.
   ///
@@ -1810,7 +1834,7 @@ abstract class AppLocalizations {
   /// No description provided for @chatIntroGeneral.
   ///
   /// In en, this message translates to:
-  /// **'Answers come only from ScanWise\'s validated documents and your health profile, with their sources.'**
+  /// **'Answers come only from ScanWise\'s validated documents and your health profile, with their sources. You can also ask about the products you scanned.'**
   String get chatIntroGeneral;
 
   /// No description provided for @suggestGeneral1.

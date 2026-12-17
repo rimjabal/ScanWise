@@ -406,13 +406,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get chatTitle => 'Ask anything.';
 
   @override
-  String get chatIntro => 'Answers use this product\'s data and your profile.';
+  String get chatIntro =>
+      'This conversation is only about this product: its values, its scores and your health profile.';
 
   @override
-  String get suggestTraining => 'Can I eat this before training?';
+  String get suggestGoodForMe => 'Is it good for me?';
 
   @override
-  String get suggestKids => 'Is it OK for kids?';
+  String get suggestHowMuch => 'How much of it can I have?';
 
   @override
   String get suggestDaily => 'Can I have it every day?';
@@ -477,6 +478,20 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get noAlternatives => 'No better product found in this category.';
+
+  @override
+  String get alternativesFailed => 'Couldn\'t load the alternatives right now.';
+
+  @override
+  String get productSuitsYou =>
+      'This product suits your profile: no need to replace it.';
+
+  @override
+  String get showAlternatives => 'Show alternatives anyway';
+
+  @override
+  String get noAiIdeas =>
+      'The AI found no reliable idea in its documents for this product.';
 
   @override
   String get aiIdeas => 'Ideas from the AI';
@@ -916,7 +931,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get chatIntroGeneral =>
-      'Answers come only from ScanWise\'s validated documents and your health profile, with their sources.';
+      'Answers come only from ScanWise\'s validated documents and your health profile, with their sources. You can also ask about the products you scanned.';
 
   @override
   String get suggestGeneral1 => 'Which breakfast suits type 2 diabetes?';

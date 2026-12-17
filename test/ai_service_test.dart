@@ -11,6 +11,7 @@ import 'package:scanwise/models/product.dart';
 import 'package:scanwise/models/user_profile.dart';
 import 'package:scanwise/services/additive_service.dart';
 import 'package:scanwise/services/ai_service.dart';
+import 'package:scanwise/services/chat_context_service.dart';
 import 'package:scanwise/services/nutrition_calc_service.dart';
 import 'package:scanwise/services/score_service.dart';
 
@@ -155,35 +156,62 @@ void main() {
   });
 
   group('Answers with their sources (BF12)', () {
-    test('product: explanation + ideas, sources of both', () async {
+    test('product: the explanation keeps its sources', () async {
+      final paths = <String>[];
       fakeServer((path, body) {
-        if (path == '/explain') {
-          return {
-            'status': 'ok',
-            'text': 'Trop sucré.',
-            'positives': ['a'],
-            'cautions': ['b'],
-            'sources': [source],
-          };
-        }
+        paths.add(path);
         return {
           'status': 'ok',
-          'text': '',
-          'alternatives': [
-            {'name': 'Lentilles', 'why': 'fibres'},
-          ],
-          'sources': [
-            source,
-            {'title': 'Doc B', 'organisation': 'Org', 'date': '2025'},
-          ],
+          'text': 'Trop sucré.',
+          'positives': ['a'],
+          'cautions': ['b'],
+          'sources': [source],
         };
       });
       final score = ScoreService.score(product, profile);
       final insight = await AiService.analyzeProduct(product, score, profile);
 
       expect(insight!.summary, 'Trop sucré.');
-      expect(insight.alternatives.single.name, 'Lentilles');
-      expect(insight.sources.map((s) => s.title), ['Doc A', 'Doc B']);
+      expect(insight.sources.single.title, 'Doc A');
+      // Only the explanation: ideas are asked by the alternatives section.
+      expect(paths, ['/explain']);
+    });
+
+    test('product: a failed explanation is asked once more', () async {
+      var calls = 0;
+      AiService.client = MockClient((request) async {
+        calls++;
+        if (calls == 1) return http.Response('busy', 503);
+        return http.Response(
+          jsonEncode({
+            'status': 'ok',
+            'text': 'Ok.',
+            'sources': [source],
+          }),
+          200,
+        );
+      });
+      final score = ScoreService.score(product, profile);
+      final insight = await AiService.analyzeProduct(product, score, profile);
+      expect(insight!.summary, 'Ok.');
+      expect(calls, 2);
+    });
+
+    test('ideas keep their own sources', () async {
+      fakeServer(
+        (path, body) => {
+          'status': 'ok',
+          'text': '',
+          'alternatives': [
+            {'name': 'Lentilles', 'why': 'fibres'},
+          ],
+          'sources': [source],
+        },
+      );
+      final score = ScoreService.score(product, profile);
+      final ideas = await AiService.alternativeIdeas(product, score, profile);
+      expect(ideas!.ideas.single.name, 'Lentilles');
+      expect(ideas.sources.single.title, 'Doc A');
     });
 
     test('no reliable source: the message is shown, without ideas', () async {
@@ -196,8 +224,47 @@ void main() {
       final insight = await AiService.analyzeProduct(product, score, profile);
       expect(insight!.summary, 'Pas trouvé.');
       expect(insight.sources, isEmpty);
-      expect(insight.alternatives, isEmpty);
+      final ideas = await AiService.alternativeIdeas(product, score, profile);
+      expect(ideas!.ideas, isEmpty);
     });
+
+    test(
+      'general chat sends the recent scans; product chat does not',
+      () async {
+        final sent = <Map>[];
+        fakeServer((path, body) {
+          sent.add(body);
+          return {
+            'status': 'ok',
+            'text': 'Ok.',
+            'sources': [source],
+          };
+        });
+        final scans = [
+          ChatContextService.scanJson(name: 'Hawai', generalScore: 30),
+        ];
+        await AiService.chat(
+          null,
+          null,
+          profile,
+          [],
+          'Hawai ?',
+          scanned: scans,
+        );
+        final score = ScoreService.score(product, profile);
+        await AiService.chat(
+          product,
+          score,
+          profile,
+          [],
+          'Sucre ?',
+          scanned: scans,
+        );
+        expect((sent[0]['scanned'] as List).single['name'], 'Hawai');
+        expect(sent[1].containsKey('scanned'), isFalse);
+        expect(sent[1].containsKey('product'), isTrue);
+      },
+    );
 
     test('chat answer keeps its sources; product is optional', () async {
       late Map sent;

@@ -26,7 +26,8 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  List<SavedProduct> _recent = [];
+  List<SavedProduct> _recent = []; // the 5 newest, listed under the button
+  List<SavedProduct> _cards = []; // the 3D cards: up to 20 scans to swipe
   int _tab = 0; // selected bottom tab
   DateTime? _lastBack; // when Back was last pressed on the Scan tab
 
@@ -40,7 +41,12 @@ class _HomeScreenState extends State<HomeScreen> {
   /// [refresh] = sync with Supabase first; otherwise read the local cache.
   Future<void> _loadRecent({bool refresh = false}) async {
     final history = await StorageService.instance.getHistory(refresh: refresh);
-    if (mounted) setState(() => _recent = history.take(5).toList());
+    if (!mounted) return;
+    setState(() {
+      _recent = history.take(5).toList();
+      // Photos of ingredients have no product page to open.
+      _cards = history.where((s) => !s.isPhoto).take(20).toList();
+    });
   }
 
   /// Opens a screen, then refreshes the recent scans when we come back.
@@ -82,19 +88,20 @@ class _HomeScreenState extends State<HomeScreen> {
     if (code != null) _open(AppRoutes.product, arguments: code);
   }
 
-  /// Cards for the 3D hero: the last scans, or examples for a new user.
+  /// Cards for the 3D hero: the scans (swipe for older ones), or examples
+  /// for a new user.
   List<StackCardData> _heroCards(AppLocalizations t) {
     StackCardData card(int score, String name) =>
         StackCardData(score, levelLabel(t, ScoreLevel.fromScore(score)), name);
 
-    if (_recent.isEmpty) {
+    if (_cards.isEmpty) {
       return [
         card(86, t.sampleYogurt),
         card(42, t.sampleBiscuits),
         card(12, t.sampleSoda),
       ];
     }
-    return _recent.take(3).map((s) => card(s.score, s.product.name)).toList();
+    return _cards.map((s) => card(s.score, s.product.name)).toList();
   }
 
   @override
@@ -169,7 +176,16 @@ class _HomeScreenState extends State<HomeScreen> {
         const SizedBox(height: 8),
         Text(t.homeSubtitle, style: theme.textTheme.bodyLarge),
         const SizedBox(height: 24),
-        TiltCardStack(cards: _heroCards(t)),
+        TiltCardStack(
+          cards: _heroCards(t),
+          // A tap opens the product of the front card (not the examples).
+          onTap: _cards.isEmpty
+              ? null
+              : (i) => _open(
+                  AppRoutes.product,
+                  arguments: _cards[i].product.barcode,
+                ),
+        ),
         const SizedBox(height: 32),
         Press3DButton(
           color: theme.colorScheme.onSurface,

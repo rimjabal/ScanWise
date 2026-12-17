@@ -28,10 +28,12 @@ import 'settings_service.dart';
 ///   offline, too slow, error…). The screens then show "AI unavailable"
 ///   and keep everything computed locally (BF23).
 class AiService {
-  static String get _url => (dotenv.maybeGet('RAG_SERVER_URL') ?? '')
-      .trim()
-      .replaceAll(RegExp(r'/+$'), '');
-  static String get _key => (dotenv.maybeGet('RAG_SERVER_KEY') ?? '').trim();
+  // .env not loaded (tests) = no server: never an exception.
+  static String _env(String name) =>
+      dotenv.isInitialized ? (dotenv.maybeGet(name) ?? '').trim() : '';
+  static String get _url =>
+      _env('RAG_SERVER_URL').replaceAll(RegExp(r'/+$'), '');
+  static String get _key => _env('RAG_SERVER_KEY');
 
   static bool get isConfigured => _url.isNotEmpty;
 
@@ -44,13 +46,14 @@ class AiService {
   static Duration? timeoutOverride;
 
   // A local model is slower than a cloud API: we wait longer than before.
-  static const _explainTimeout = Duration(seconds: 45);
-  static const _chatTimeout = Duration(seconds: 60);
+  static const _explainTimeout = Duration(seconds: 60);
+  static const _chatTimeout = Duration(seconds: 90);
 
   // ---------------------------------------------------------- public API
 
-  /// Explanation + healthier ideas for a scanned product.
-  /// Two calls at the same time: /explain and /alternatives.
+  /// The AI explanation of a scanned product (POST /explain).
+  /// Asked once more if the first try fails (a network blip, the model
+  /// still loading): the explanation is the main AI feature of the app.
   static Future<ProductInsight?> analyzeProduct(
     Product product,
     ScoreResult score,
@@ -60,13 +63,26 @@ class AiService {
       'profile': profileJson(profile),
       'product': productJson(product, score),
     };
-    final answers = await Future.wait([
-      _post('/explain', body, _explainTimeout),
-      _post('/alternatives', body, _explainTimeout),
-    ]);
-    final explain = answers[0];
-    if (explain == null) return null;
-    return ProductInsight.fromJson(explain, ideas: answers[1]);
+    final explain =
+        await _post('/explain', body, _explainTimeout) ??
+        await _post('/explain', body, _explainTimeout);
+    return explain == null ? null : ProductInsight.fromJson(explain);
+  }
+
+  /// Healthier food ideas for a product (POST /alternatives), with their
+  /// sources. Empty when the server has no safe idea; null when it can't
+  /// be reached.
+  static Future<AiIdeas?> alternativeIdeas(
+    Product product,
+    ScoreResult score,
+    UserProfile? profile,
+  ) async {
+    final json = await _post('/alternatives', {
+      'profile': profileJson(profile),
+      'product': productJson(product, score),
+    }, _explainTimeout);
+    if (json == null) return null;
+    return AiIdeas.fromJson(json);
   }
 
   /// Answers a nutrition question. [product] is optional context
@@ -76,8 +92,9 @@ class AiService {
     ScoreResult? score,
     UserProfile? profile,
     List<ChatMessage> history,
-    String question,
-  ) async {
+    String question, {
+    List<Map<String, dynamic>> scanned = const [],
+  }) async {
     // The last messages give the server the context of the conversation.
     final recent = history.skip(history.length > 6 ? history.length - 6 : 0);
     final json = await _post('/chat', {
@@ -85,9 +102,15 @@ class AiService {
       'question': question,
       'history': [
         for (final m in recent)
-          {'role': m.fromUser ? 'user' : 'assistant', 'text': m.text},
+          {
+            'role': m.fromUser ? 'user' : 'assistant',
+            'text': _cut(m.text, 2000),
+          },
       ],
+      // Product chat: answers about this product only.
       if (product != null) 'product': productJson(product, score),
+      // General chat: the user's recent scans and their chats.
+      if (product == null && scanned.isNotEmpty) 'scanned': scanned,
     }, _chatTimeout);
     if (json == null) return null;
     return ChatReply(
@@ -182,8 +205,10 @@ class AiService {
       'nutriscore': p.nutriscoreGrade,
       'per_100g': {
         'kcal': n.energyKcal,
+        'carbohydrates_g': n.carbohydrates,
         'sugars_g': n.sugars,
         'salt_g': n.salt,
+        'fat_g': n.fat,
         'saturated_fat_g': n.saturatedFat,
         'fiber_g': n.fiber,
         'protein_g': n.proteins,
@@ -195,7 +220,13 @@ class AiService {
       'ingredients': _cut(p.ingredientsText, 1500),
       'general_score': ?s?.general,
       'personal_score': ?s?.personal,
-      'conflicts': [for (final c in s?.conflicts ?? const []) c.type.name],
+      // Everything the app's rules found bad for this user: conflicts AND
+      // score penalties ("sugar", "saltHigh"…). The server only lets the AI
+      // call a value "high" when it is in this list.
+      'conflicts': [
+        for (final note in s?.notes ?? const <ProfileNote>[])
+          if (note.isConflict || note.delta < 0) note.type.name,
+      ],
     };
   }
 

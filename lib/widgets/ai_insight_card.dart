@@ -13,11 +13,13 @@ import 'sources_list.dart';
 class AiInsightCard extends StatelessWidget {
   final ProductInsight? insight;
   final bool loading;
+  final VoidCallback? onRetry; // shown as "Retry" when the AI didn't answer
 
   const AiInsightCard({
     super.key,
     required this.insight,
     required this.loading,
+    this.onRetry,
   });
 
   @override
@@ -37,7 +39,20 @@ class AiInsightCard extends StatelessWidget {
         ],
       );
     }
-    if (insight == null) return AiUnavailableNote(text: t.aiUnavailable);
+    if (insight == null) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          AiUnavailableNote(text: t.aiUnavailable),
+          if (onRetry != null)
+            TextButton.icon(
+              onPressed: onRetry,
+              icon: const Icon(Icons.refresh),
+              label: Text(t.retry),
+            ),
+        ],
+      );
+    }
 
     Widget point(String text, Color color) => Padding(
       padding: const EdgeInsets.symmetric(vertical: 6),

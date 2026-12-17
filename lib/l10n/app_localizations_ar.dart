@@ -405,13 +405,14 @@ class AppLocalizationsAr extends AppLocalizations {
   String get chatTitle => 'اسأل ما تشاء.';
 
   @override
-  String get chatIntro => 'الإجابات تعتمد على بيانات المنتج وملفك الشخصي.';
+  String get chatIntro =>
+      'هذه المحادثة تخص هذا المنتج فقط: قيمه الغذائية وتقييماته وملفك الصحي.';
 
   @override
-  String get suggestTraining => 'هل يمكنني تناوله قبل التمرين؟';
+  String get suggestGoodForMe => 'هل هو مناسب لي؟';
 
   @override
-  String get suggestKids => 'هل هو مناسب للأطفال؟';
+  String get suggestHowMuch => 'ما الكمية التي يمكنني تناولها منه؟';
 
   @override
   String get suggestDaily => 'هل يمكنني تناوله كل يوم؟';
@@ -475,6 +476,20 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get noAlternatives => 'لم يتم العثور على منتج أفضل في هذه الفئة.';
+
+  @override
+  String get alternativesFailed => 'تعذّر تحميل البدائل حاليًا.';
+
+  @override
+  String get productSuitsYou =>
+      'هذا المنتج مناسب لملفك الصحي: لا حاجة لاستبداله.';
+
+  @override
+  String get showAlternatives => 'عرض البدائل على أي حال';
+
+  @override
+  String get noAiIdeas =>
+      'لم يجد الذكاء الاصطناعي فكرة موثوقة في وثائقه لهذا المنتج.';
 
   @override
   String get aiIdeas => 'اقتراحات الذكاء الاصطناعي';
@@ -907,7 +922,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get chatIntroGeneral =>
-      'الإجابات مأخوذة فقط من وثائق ScanWise المعتمدة ومن ملفك الصحي، مع مصادرها.';
+      'الإجابات مأخوذة فقط من وثائق ScanWise المعتمدة ومن ملفك الصحي، مع مصادرها. يمكنك أيضًا السؤال عن المنتجات التي مسحتها.';
 
   @override
   String get suggestGeneral1 => 'ما هو الفطور المناسب لمرضى السكري من النوع 2؟';

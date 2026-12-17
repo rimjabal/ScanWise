@@ -31,6 +31,42 @@ class ChatHistoryService {
     }
   }
 
+  /// The last [perProduct] messages of several product chats, in one
+  /// request (for the general chat). Barcode -> messages, oldest first.
+  static Future<Map<String, List<ChatMessage>>> recentByProduct(
+    List<String> barcodes, {
+    int perProduct = 4,
+  }) async {
+    final uid = SupabaseService.userId;
+    if (uid == null || barcodes.isEmpty) return {};
+    try {
+      final rows = await SupabaseService.client
+          .from('chat_messages')
+          .select('barcode, role, content, sources')
+          .eq('user_id', uid)
+          .inFilter('barcode', barcodes)
+          .order('created_at', ascending: false)
+          .limit(barcodes.length * perProduct * 2);
+      return groupByProduct(rows, perProduct);
+    } catch (_) {
+      return {}; // offline: the general chat works without them
+    }
+  }
+
+  /// Rows (newest first) -> the last [perProduct] messages of each
+  /// product, in reading order. Public for the tests.
+  static Map<String, List<ChatMessage>> groupByProduct(
+    List<Map<String, dynamic>> rows,
+    int perProduct,
+  ) {
+    final byProduct = <String, List<Map<String, dynamic>>>{};
+    for (final row in rows) {
+      final list = byProduct.putIfAbsent(row['barcode'] as String, () => []);
+      if (list.length < perProduct) list.add(row);
+    }
+    return {for (final e in byProduct.entries) e.key: fromRows(e.value)};
+  }
+
   /// Rows as loaded (newest first) -> messages in reading order
   /// (oldest first). Public for the tests.
   static List<ChatMessage> fromRows(List<Map<String, dynamic>> rows) => [

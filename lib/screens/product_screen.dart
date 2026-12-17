@@ -261,16 +261,20 @@ class _ProductScreenState extends State<ProductScreen> {
       SectionTitle(t.howWeScored, trailing: '60 · 30 · 10'),
       ScoreBreakdown(score: score),
       SectionTitle(t.aiAnalysis, trailing: t.aiBadge),
-      AiInsightCard(insight: _insight, loading: _aiLoading),
+      AiInsightCard(
+        insight: _insight,
+        loading: _aiLoading,
+        onRetry: () {
+          setState(() => _aiLoading = true);
+          _loadAi(product, score);
+        },
+      ),
       SectionTitle(t.nutrition, trailing: t.per100g),
       NutritionSection(n: product.nutriments),
       SectionTitle(t.additives, trailing: '${score.additives.length}'),
       AdditivesSection(additives: score.additives),
       SectionTitle(t.healthierAlternatives),
-      AlternativesSection(
-        product: product,
-        aiIdeas: _insight?.alternatives ?? const [],
-      ),
+      AlternativesSection(product: product, score: score),
     ];
   }
 }

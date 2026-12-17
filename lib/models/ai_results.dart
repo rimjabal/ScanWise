@@ -92,6 +92,23 @@ class ProductInsight {
   }
 }
 
+/// Answer of /alternatives: food ideas and the sources they come from.
+class AiIdeas {
+  final List<AiAlternative> ideas;
+  final List<AiSource> sources;
+  const AiIdeas(this.ideas, {this.sources = const []});
+
+  /// Only an "ok" answer has ideas (no source, or all unsafe -> empty).
+  factory AiIdeas.fromJson(Map<String, dynamic> json) {
+    if (json['status'] != 'ok') return const AiIdeas([]);
+    return AiIdeas([
+      for (final a in (json['alternatives'] as List? ?? []).whereType<Map>())
+        if ((a['name']?.toString() ?? '').isNotEmpty)
+          AiAlternative(a['name'].toString(), a['why']?.toString() ?? ''),
+    ], sources: AiSource.listFrom(json['sources']));
+  }
+}
+
 /// A healthier product idea suggested by the AI (no barcode).
 class AiAlternative {
   final String name;
