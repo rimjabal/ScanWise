@@ -12,6 +12,7 @@ disease list is stored as one true/false flag per disease:
     d_diabetes=True, d_hypertension=False, d_cholesterol=True
 """
 
+import re
 import threading
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -139,7 +140,10 @@ class KnowledgeBase:
         """
         vector = self.embed([query])[0]
         with self._lock:
-            return self._search(vector, diseases, language, top_k, min_relevance)
+            # 3x more candidates by meaning, then reranked with the words
+            # they share with the query (hybrid search).
+            candidates = self._search(vector, diseases, language, top_k * 3, min_relevance)
+        return rerank(query, candidates, top_k)
 
     def _search(
         self,
@@ -192,6 +196,45 @@ class KnowledgeBase:
                 )
             )
         return passages
+
+
+# Words that say nothing about the topic of a question.
+_STOPWORDS = set(
+    "pour dans avec sans plus moins tres est sont peux puis faire quel quelle quels quelles "
+    "comment combien pourquoi quand cette votre notre leur elle elles nous vous what which "
+    "with without that this have does should could would about from your much many when "
+    "there their they them then than".split()
+)
+KEYWORD_WEIGHT = 0.15  # a passage with every keyword gains 0.15 relevance
+MAX_PER_SOURCE = 2  # answers combine several documents
+
+
+def _keywords(text: str) -> set[str]:
+    words = re.findall(r"[a-zà-ÿ]{4,}", text.lower())
+    # "sugars" and "sugar" count as the same word.
+    return {w.rstrip("s") for w in words if w not in _STOPWORDS}
+
+
+def rerank(query: str, candidates: list[Passage], top_k: int) -> list[Passage]:
+    """Keeps the best top_k passages: meaning (relevance) + shared keywords,
+    at most MAX_PER_SOURCE from the same document."""
+    keywords = _keywords(query)
+
+    def score(p: Passage) -> float:
+        if not keywords:
+            return p.relevance
+        shared = len(keywords & _keywords(p.text))
+        return p.relevance + KEYWORD_WEIGHT * shared / len(keywords)
+
+    ranked = sorted(candidates, key=score, reverse=True)
+    chosen, per_source = [], {}
+    for p in ranked:
+        if per_source.get(p.source, 0) < MAX_PER_SOURCE:
+            chosen.append(p)
+            per_source[p.source] = per_source.get(p.source, 0) + 1
+    # Not enough different documents: fill with the next best ones.
+    chosen += [p for p in ranked if p not in chosen]
+    return chosen[:top_k]
 
 
 def _disease_filter(diseases: list[str]) -> dict | None:

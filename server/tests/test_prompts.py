@@ -43,3 +43,11 @@ def test_unknown_values_are_not_shown_to_the_model():
     text = prompts.product_text(ProductData(name="X", per_100g={"sugars_g": 4.5, "fiber_g": None}))
     assert "sugars_g" in text
     assert "fiber_g" not in text
+
+
+def test_the_apps_codes_are_written_in_plain_words():
+    from app.schemas import ProductData
+
+    text = prompts.product_text(ProductData(name="X", conflicts=["saltVeryHigh"]))
+    assert "saltVeryHigh" not in text
+    assert "far too much salt for this user" in text

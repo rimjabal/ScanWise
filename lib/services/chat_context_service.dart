@@ -38,6 +38,8 @@ class ChatContextService {
           name: product.name,
           brand: product.brand,
           category: product.categoryName,
+          servingSize: product.servingSize,
+          servingGrams: product.servingGrams,
           perHundredGrams: full == null
               ? const {}
               : {
@@ -61,6 +63,8 @@ class ChatContextService {
     required String name,
     String brand = '',
     String category = '',
+    String servingSize = '',
+    double? servingGrams,
     Map<String, double?> perHundredGrams = const {},
     int? generalScore,
     int? personalScore,
@@ -69,6 +73,12 @@ class ChatContextService {
     'name': name,
     if (brand.isNotEmpty) 'brand': brand,
     if (category.isNotEmpty) 'category': category,
+    // The portion: the server computes grams per portion from it.
+    if (servingSize.isNotEmpty)
+      'serving_size': servingSize.length > 100
+          ? servingSize.substring(0, 100)
+          : servingSize,
+    'serving_g': ?servingGrams,
     if (perHundredGrams.isNotEmpty)
       'per_100g': {
         for (final e in perHundredGrams.entries)

@@ -40,7 +40,7 @@ def load_settings() -> Settings:
         chroma_dir=env("CHROMA_DIR", str(SERVER_DIR / "data" / "chroma")),
         knowledge_dir=env("KNOWLEDGE_DIR", str(SERVER_DIR / "knowledge")),
         api_key=env("RAG_SERVER_KEY", ""),
-        top_k=int(env("TOP_K", "4")),
+        top_k=int(env("TOP_K", "5")),
         min_relevance=float(env("MIN_RELEVANCE", "0.45")),
         llm_timeout=float(env("LLM_TIMEOUT", "120")),
     )

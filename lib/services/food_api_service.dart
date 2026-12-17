@@ -21,7 +21,7 @@ class FoodApiService {
       'brands,image_front_url,image_url,ingredients_text,ingredients_text_fr,'
       'ingredients_text_en,nutriments,nutriscore_grade,additives_tags,'
       'labels_tags,categories_tags,allergens_tags,traces_tags,ingredients_analysis_tags,'
-      'countries_tags';
+      'countries_tags,serving_size,serving_quantity';
 
   // Alternatives already found, by barcode and language. Open Food Facts
   // limits how often its search can be called: asking again for the same

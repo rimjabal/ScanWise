@@ -91,3 +91,20 @@ def test_opening_the_index_does_not_mark_it_as_changed(filled_kb):
     stamp = filled_kb._opened_at
     filled_kb.search("sugar", ["diabetes"], "en", top_k=2, min_relevance=0.1)
     assert filled_kb._opened_at == stamp
+
+
+def test_rerank_prefers_shared_keywords_and_mixes_documents():
+    from app.knowledge_base import Passage, rerank
+
+    def passage(pid, source, text, relevance):
+        return Passage(pid, text, source, "t", "o", "2020", "", "en", relevance)
+
+    candidates = [
+        passage("a1", "a.md", "Carbohydrate quality and whole grains.", 0.70),
+        passage("a2", "a.md", "More on carbohydrate quality.", 0.69),
+        passage("a3", "a.md", "Even more on carbohydrates.", 0.68),
+        passage("b1", "b.md", "Free sugars daily limit: under 50 g a day.", 0.62),
+    ]
+    chosen = rerank("free sugars daily limit", candidates, 3)
+    assert chosen[0].id == "b1"  # every keyword: ranked first
+    assert [p.source for p in chosen].count("a.md") == 2  # at most 2 per document

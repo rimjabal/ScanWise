@@ -17,6 +17,20 @@ void main() {
     expect(chats['B']!.single.fromUser, isTrue);
   });
 
+  test('a scan carries its portion size for the server', () {
+    final json = ChatContextService.scanJson(
+      name: 'Cotton candy',
+      servingSize: '1 bag (30 g)',
+      servingGrams: 30,
+    );
+    expect(json['serving_size'], '1 bag (30 g)');
+    expect(json['serving_g'], 30);
+    expect(
+      ChatContextService.scanJson(name: 'X').containsKey('serving_g'),
+      isFalse,
+    );
+  });
+
   test('a scan for the general chat: values, scores and its chat', () {
     final json = ChatContextService.scanJson(
       name: 'Hawai',

@@ -5,12 +5,14 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:http/http.dart' as http;
 
+import '../models/additive.dart';
 import '../models/ai_results.dart';
 import '../models/food_item.dart';
 import '../models/meal_plan.dart';
 import '../models/product.dart';
 import '../models/score_result.dart';
 import '../models/user_profile.dart';
+import 'ai_cache_service.dart';
 import 'nutrition_calc_service.dart';
 import 'settings_service.dart';
 
@@ -54,6 +56,7 @@ class AiService {
   /// The AI explanation of a scanned product (POST /explain).
   /// Asked once more if the first try fails (a network blip, the model
   /// still loading): the explanation is the main AI feature of the app.
+  /// A good answer is saved on the phone and reused next time.
   static Future<ProductInsight?> analyzeProduct(
     Product product,
     ScoreResult score,
@@ -63,10 +66,18 @@ class AiService {
       'profile': profileJson(profile),
       'product': productJson(product, score),
     };
+    final saved = await AiCacheService.get('explain', product.barcode, body);
+    if (saved != null) return ProductInsight.fromJson(saved);
+
     final explain =
         await _post('/explain', body, _explainTimeout) ??
         await _post('/explain', body, _explainTimeout);
-    return explain == null ? null : ProductInsight.fromJson(explain);
+    if (explain == null) return null;
+    // Only a real analysis is kept: a "no source" may work next time.
+    if (explain['status'] == 'ok') {
+      await AiCacheService.put('explain', product.barcode, body, explain);
+    }
+    return ProductInsight.fromJson(explain);
   }
 
   /// Healthier food ideas for a product (POST /alternatives), with their
@@ -77,11 +88,18 @@ class AiService {
     ScoreResult score,
     UserProfile? profile,
   ) async {
-    final json = await _post('/alternatives', {
+    final body = {
       'profile': profileJson(profile),
       'product': productJson(product, score),
-    }, _explainTimeout);
+    };
+    final saved = await AiCacheService.get('ideas', product.barcode, body);
+    if (saved != null) return AiIdeas.fromJson(saved);
+
+    final json = await _post('/alternatives', body, _explainTimeout);
     if (json == null) return null;
+    if (json['status'] == 'ok') {
+      await AiCacheService.put('ideas', product.barcode, body, json);
+    }
     return AiIdeas.fromJson(json);
   }
 
@@ -203,6 +221,10 @@ class AiService {
       'brand': p.brand,
       'category': p.categoryName,
       'nutriscore': p.nutriscoreGrade,
+      // The portion: the server turns it into grams of sugar / salt per
+      // portion and the share of the WHO daily limits.
+      'serving_size': _cut(p.servingSize, 100),
+      'serving_g': ?p.servingGrams,
       'per_100g': {
         'kcal': n.energyKcal,
         'carbohydrates_g': n.carbohydrates,
@@ -214,7 +236,11 @@ class AiService {
         'protein_g': n.proteins,
       },
       'additives': [
-        for (final a in s?.additives ?? const []) '${a.name} (${a.risk.name})',
+        // Typed list: with an untyped `const []`, `a` was dynamic and
+        // `risk.name` (an enum extension) crashed on every product with
+        // additives, before the request was even sent.
+        for (final Additive a in s?.additives ?? const <Additive>[])
+          '${a.name} (${a.risk.name})',
       ],
       'allergens': p.allergensTags,
       'ingredients': _cut(p.ingredientsText, 1500),

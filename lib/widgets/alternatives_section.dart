@@ -103,11 +103,16 @@ class _AlternativesSectionState extends State<AlternativesSection>
 
   Future<void> _loadIdeas() async {
     setState(() => _ideasLoading = true);
-    final ideas = await AiService.alternativeIdeas(
-      widget.product,
-      widget.score,
-      ProfileService.instance.current,
-    );
+    AiIdeas? ideas;
+    try {
+      ideas = await AiService.alternativeIdeas(
+        widget.product,
+        widget.score,
+        ProfileService.instance.current,
+      );
+    } catch (_) {
+      ideas = null; // shown as "AI unavailable" + Retry, never a spinner
+    }
     if (!mounted) return;
     setState(() {
       _ideas = ideas;

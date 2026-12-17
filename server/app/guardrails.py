@@ -131,6 +131,11 @@ MESSAGES = {
         "en": "I couldn't find reliable information on this in my knowledge base, so I'd rather not answer.",
         "ar": "لم أجد معلومات موثوقة حول هذا الموضوع في قاعدة معارفي، لذلك أفضّل عدم الإجابة.",
     },
+    "no_data": {
+        "fr": "Ce produit n'a ni valeurs nutritionnelles ni ingrédients sur Open Food Facts : l'IA ne peut pas l'analyser sans inventer. Fiez-vous au score et vérifiez l'étiquette.",
+        "en": "This product has no nutrition values or ingredients on Open Food Facts, so the AI can't analyse it without guessing. Rely on the score and check the label.",
+        "ar": "لا توجد لهذا المنتج قيم غذائية ولا مكونات على Open Food Facts، لذلك لا يمكن للذكاء الاصطناعي تحليله دون تخمين. اعتمد على التقييم وتحقق من الملصق.",
+    },
     "off_product": {
         "fr": "Ce chat concerne uniquement ce produit. Pour une question générale, utilisez « Poser une question nutritionnelle » sur l'accueil.",
         "en": "This chat is only about this product. For a general question, use \"Ask a nutrition question\" on the home screen.",
@@ -216,34 +221,117 @@ NUTRIENT_FLAGS = [
       "سكر", "سكريات", "كربوهيدرات"], {"sugar"}),
     (["sel", "sale", "salee", "sodium", "salt", "salty", "ملح", "صوديوم"],
      {"saltVeryHigh", "saltHigh", "sodiumAdditive"}),
-    (["graisse", "gras", "lipide", "fat", "fats", "دهون"], {"saturatedFat", "transFat"}),
+    (["graisse", "gras", "lipide", "matiere grasse", "fat", "fats", "دهون"],
+     {"saturatedFat", "transFat"}),
+    # No app rule judges calories: the model may never call them high.
+    (["kcal", "calorie", "energie", "energy", "سعرات"], set()),
+]
+# "Within the limits", "in line with" about a nutrient is a judgment only
+# the app's rules may make: it is never accepted from the model.
+OK_WORDS = [
+    "dans les limites", "limites acceptables", "limites recommandees", "acceptable",
+    "conforme", "respecte", "within the limits", "within recommended", "within limits",
+    "in line with", "meets the", "ضمن الحدود",
 ]
 HIGH_WORDS = [
     "riche", "eleve", "elevee", "beaucoup", "trop", "forte teneur", "haute teneur",
-    "high", "rich", "too much", "lots", "مرتفع", "غني", "كثير",
+    "importante", "au-dessus", "depasse", "superieur", "superieure", "excessif", "excessive",
+    "high", "rich", "too much", "lots", "above", "exceed", "excessive",
+    "مرتفع", "غني", "كثير",
 ]
+# A disease the user does NOT have must not appear in the answer ("not ideal
+# for type 2 diabetes" said to a user without diabetes).
+DISEASE_WORDS = {
+    "diabetes": ["diabete", "diabetique", "diabetes", "diabetic", "السكري"],
+    "hypertension": ["hypertension", "hypertendu", "hypertendue", "ارتفاع ضغط الدم"],
+    "cholesterol": ["hypercholesterolemie", "cholesterol eleve", "high cholesterol"],
+}
+RISK_WORDS = ["risque", "risk", "prevenir", "prevent", "خطر"]
+_SENTENCES = re.compile(r"(?<=[.!?؟])\s+")
+_CONNECTOR = re.compile(r"^(cependant|toutefois|mais|however|but|لكن)\s*,?\s*", re.I)
 
 
-def unsupported_claims(text: str, flags: list[str]) -> list[str]:
-    """The sentences that call a nutrient high although the app's rules did
-    not flag it for this user (they are asked again, then removed)."""
+_PERCENT = re.compile(r"(\d+(?:[.,]\d+)?)\s?%")
+
+
+def _percents(text: str) -> set[float]:
+    return {float(m.replace(",", ".")) for m in _PERCENT.findall(text)}
+
+
+def unsupported_claims(
+    text: str,
+    flags: list[str] | None,
+    diseases: list[str] | None = None,
+    known: str | None = None,
+) -> list[str]:
+    """The sentences to ask again, then remove:
+    - a nutrient judged although the app's rules did not (flags=None: not checked);
+    - a disease the user doesn't have (diseases=None: not checked);
+    - a percentage found neither in the app's computed numbers nor in the
+      passages (known = their text; None: not checked). The model got its
+      own arithmetic wrong ("11 g = 44% of 50 g")."""
     found = []
-    for sentence in re.split(r"(?<=[.!?؟])\s+", text.strip()):
+    allowed = _percents(known) if known is not None else set()
+    for sentence in _SENTENCES.split(text.strip()):
         normalized = normalize(sentence)
-        if not contains_any(normalized, HIGH_WORDS):
+        if known is not None and _percents(sentence) - allowed:
+            found.append(sentence)
             continue
-        for words, allowed in NUTRIENT_FLAGS:
-            if contains_any(normalized, words) and not allowed & set(flags):
-                found.append(sentence)
-                break
+        # "Lower risk of type 2 diabetes" is prevention, true for everyone.
+        if diseases is not None and not contains_any(normalized, RISK_WORDS) and any(
+            d not in diseases and contains_any(normalized, words)
+            for d, words in DISEASE_WORDS.items()
+        ):
+            found.append(sentence)
+            continue
+        if flags is None:
+            continue
+        about_nutrient = [allowed_flags for words, allowed_flags in NUTRIENT_FLAGS if contains_any(normalized, words)]
+        if not about_nutrient:
+            continue
+        if contains_any(normalized, OK_WORDS):
+            found.append(sentence)
+        elif contains_any(normalized, HIGH_WORDS) and not any(a & set(flags) for a in about_nutrient):
+            found.append(sentence)
     return found
 
 
-def without_unsupported(text: str, flags: list[str]) -> str:
+def without_unsupported(
+    text: str,
+    flags: list[str] | None,
+    diseases: list[str] | None = None,
+    known: str | None = None,
+) -> str:
     """The text without the sentences found by unsupported_claims()."""
-    bad = set(unsupported_claims(text, flags))
-    kept = [s for s in re.split(r"(?<=[.!?؟])\s+", text.strip()) if s not in bad]
-    return " ".join(kept).strip()
+    bad = set(unsupported_claims(text, flags, diseases, known))
+    kept = " ".join(s for s in _SENTENCES.split(text.strip()) if s not in bad).strip()
+    # "However, ..." makes no sense once the sentence before it is gone.
+    kept = _CONNECTOR.sub("", kept)
+    return kept[:1].upper() + kept[1:]
+
+
+# ------------------------------------------------ language of a question
+# The chat answers in the language of the question ("can I eat it once a
+# week?" asked in a French app gets an English answer).
+
+_EN_WORDS = set("the is are can could should it this that what how much many often eat drink "
+                "my me i you do does good bad for with every day week once and or of".split())
+_FR_WORDS = set("le la les est sont je ce cet cette ça des un une du et pour que peux puis "
+                "mon ma mes quel quelle combien manger boire tous jours semaine fois bon".split())
+
+
+def question_language(question: str, default: str) -> str:
+    """"ar", "en" or "fr" for this question; [default] when unclear."""
+    if _ARABIC.search(question):
+        return "ar"
+    words = re.findall(r"[a-zà-ÿ']+", question.lower().replace("’", "'"))
+    english = sum(w in _EN_WORDS for w in words)
+    french = sum(w in _FR_WORDS for w in words)
+    if english >= 2 and english > french:
+        return "en"
+    if french >= 2 and french > english:
+        return "fr"
+    return default
 
 
 # ------------------------------------------------------------ helpers

@@ -11,7 +11,7 @@ from app.pipeline import RagPipeline
 from .conftest import FakeLlm
 
 PROFILE = {"diseases": ["diabetes"], "allergies": ["eggs"], "diets": [], "language": "en"}
-PRODUCT = {"name": "placeholder alpha sugar", "general_score": 40, "personal_score": 25}
+PRODUCT = {"name": "placeholder alpha sugar", "per_100g": {"sugars_g": 12.0}, "general_score": 40, "personal_score": 25}
 
 
 def make_client(kb, llm, api_key="", min_relevance=0.2):
@@ -268,7 +268,7 @@ def test_first_requests_together_build_one_pipeline(filled_kb, monkeypatch):
     def slow_build(settings):
         built.append(1)
         time.sleep(0.2)  # long enough for the second request to arrive
-        return RagPipeline(filled_kb, FakeLlm({}, {}, {}, {}), top_k=4, min_relevance=0.2), Ollama()
+        return RagPipeline(filled_kb, FakeLlm(*[{}] * 10), top_k=4, min_relevance=0.2), Ollama()
 
     monkeypatch.setattr(main, "build_pipeline", slow_build)
     client = TestClient(main.create_app(load_settings()))
@@ -307,3 +307,47 @@ def test_explain_keeps_a_high_claim_the_app_made(filled_kb):
     ).json()
     assert body["text"] == "It is rich in sugar."
     assert len(llm.prompts) == 1
+
+
+def test_explain_without_any_value_does_not_ask_the_model(filled_kb):
+    """No value and no ingredient: the model invented numbers before."""
+    llm = FakeLlm()
+    body = make_client(filled_kb, llm).post(
+        "/explain", json={"profile": PROFILE, "product": {"name": "Indomie"}}
+    ).json()
+    assert body["status"] == "no_source"
+    assert "Open Food Facts" in body["text"]
+    assert llm.prompts == []
+
+
+def test_explain_asks_for_a_neutral_summary_when_every_sentence_is_removed(filled_kb):
+    judged = {"answerable": True, "summary": "It is high in sugar.", "sources": [1]}
+    neutral = {"answerable": True, "summary": "It has 12 g of sugars per 100 g.", "sources": [1]}
+    llm = FakeLlm(judged, judged, neutral)
+    body = make_client(filled_kb, llm).post(
+        "/explain", json={"profile": PROFILE, "product": PRODUCT}
+    ).json()
+    assert body["status"] == "ok"
+    assert body["text"] == "It has 12 g of sugars per 100 g."
+    assert "must NOT judge any value" in llm.prompts[2]
+
+
+def test_chat_answers_in_the_language_of_the_question(filled_kb):
+    llm = FakeLlm({"about_product": True}, {"in_scope": True, "answerable": True, "answer": "Ok.", "sources": [1]})
+    make_client(filled_kb, llm).post(
+        "/chat",
+        json={"profile": {**PROFILE, "language": "fr"}, "question": "can i eat it once a week ?", "product": PRODUCT},
+    )
+    assert "Write every text value in English." in llm.prompts[1]
+    assert "numbers_computed_by_the_app" in llm.prompts[1]
+
+
+def test_general_chat_asks_again_when_a_percentage_is_invented(filled_kb):
+    wrong = {"in_scope": True, "answerable": True, "answer": "It is 44% of your limit.", "sources": [1]}
+    right = {"in_scope": True, "answerable": True, "answer": "Limit free sugars.", "sources": [1]}
+    llm = FakeLlm(wrong, right)
+    body = make_client(filled_kb, llm).post(
+        "/chat", json={"profile": PROFILE, "question": "placeholder alpha?"}
+    ).json()
+    assert body["text"] == "Limit free sugars."
+    assert "Never compute a percentage" in llm.prompts[1]

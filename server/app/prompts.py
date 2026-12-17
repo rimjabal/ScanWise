@@ -7,6 +7,7 @@ them, citing their numbers. The guardrails then check what it wrote.
 import json
 
 from .knowledge_base import Passage
+from .portions import portion_facts
 from .schemas import ChatTurn, HealthProfile, ProductData, ScannedProduct, Targets
 
 SYSTEM = """You are ScanWise, a nutrition assistant for people in Morocco who have type 2 diabetes, high blood pressure or high cholesterol.
@@ -36,16 +37,44 @@ NUMBERS_RULE = (
 FACTS_RULE = (
     "Talk only about the values listed in the product data; say nothing about what the product "
     "contains or lacks beyond them. To call a value high or too much, use only the app's "
-    "\"conflicts\" and scores; otherwise just give the number. "
+    "\"problems_found_by_the_app\" and scores; otherwise just give the number. "
+    "You may always say how much one portion represents, with the \"numbers_computed_by_the_app\" "
+    "(grams per portion and share of the WHO daily limit): copy them, never compute your own. "
     "Never compare the product with other products, and never apply to it what a passage says "
     "about another food (for example salt substitutes)."
+)
+
+# The answer must reply to the question asked, to the user.
+QUESTION_RULE = (
+    "Answer the question that was asked, in your first sentence. If it asks how often or how much "
+    "(every day, once a week, sometimes, a portion, a glass, how many, how much), start with a "
+    "direct answer built on the \"numbers_computed_by_the_app\" (grams per portion, share of the "
+    "WHO daily or weekly limit), then give the reason from the passages. "
+    "Speak to the user directly (\"vous\" in French, \"you\" in English); never write "
+    "\"the user\", \"this person\" or \"ce utilisateur\"."
+)
+
+# Last try when every sentence judged a value the app's rules did not flag.
+NEUTRAL_HINT = (
+    "Your summary must NOT judge any value (no high, low, rich, acceptable, problem). "
+    "Write 2 sentences: first the values of the product data with their numbers, then what "
+    "the passages recommend about these nutrients in general."
+)
+
+# Added when the model is asked again because a percentage was its own.
+NUMBERS_HINT = (
+    "Careful: every percentage you write must be copied from \"numbers_computed_by_the_app\" or "
+    "from a passage. Never compute a percentage or a portion yourself."
 )
 
 # Added when the model is asked again because it called a value high on
 # its own (the app's rules had not flagged it).
 CLAIMS_HINT = (
     "Careful: do NOT say the product is rich in, high in or has too much sugar, carbohydrates, salt "
-    "or fat unless that problem is in its \"conflicts\" list. Give the number instead."
+    "or fat unless that problem is in its \"problems_found_by_the_app\" list. Never say a value is "
+    "acceptable, within limits or above a recommendation, and never mention a disease the user "
+    "doesn't have. Give the number instead. Every percentage must be copied from "
+    "\"numbers_computed_by_the_app\" or a passage: never compute one yourself."
 )
 
 _LANGUAGES = {"fr": "French", "en": "English", "ar": "Arabic"}
@@ -93,7 +122,35 @@ def product_text(product: ProductData) -> str:
         data["per_100g"] = {
             _VALUE_NAMES.get(k, k): v for k, v in data["per_100g"].items() if v is not None
         }
-    return json.dumps(data, ensure_ascii=False)
+    # Plain words instead of the app's codes ("saltVeryHigh" was copied
+    # into answers as it is).
+    if "conflicts" in data:
+        data["problems_found_by_the_app"] = [_FLAG_NAMES.get(c, c) for c in data.pop("conflicts")]
+    return json.dumps(_with_numbers(data, product), ensure_ascii=False)
+
+
+def _with_numbers(data: dict, product: ProductData | ScannedProduct) -> dict:
+    """Adds the grams per portion and the share of the WHO limits,
+    computed by the code (portions.py), instead of the raw portion size."""
+    data.pop("serving_g", None)
+    data.pop("serving_size", None)
+    facts = portion_facts(product)
+    if facts:
+        data["numbers_computed_by_the_app"] = facts
+    return data
+
+
+_FLAG_NAMES = {
+    "sugar": "too much sugar for this user",
+    "saltHigh": "too much salt for this user",
+    "saltVeryHigh": "far too much salt for this user",
+    "sodiumAdditive": "sodium additives",
+    "saturatedFat": "too much saturated fat for this user",
+    "transFat": "trans fat",
+    "gluten": "contains gluten", "milk": "contains milk", "pork": "contains pork",
+    "alcohol": "contains alcohol", "gelatin": "contains gelatin",
+    "meat": "contains meat", "animal": "contains animal products",
+}
 
 
 def explain_prompt(profile: HealthProfile, product: ProductData, passages: list[Passage]) -> str:
@@ -103,7 +160,7 @@ def explain_prompt(profile: HealthProfile, product: ProductData, passages: list[
 User: {profile_text(profile)}
 Product (scores computed by the app): {product_text(product)}
 
-Task: explain why this product suits this user's diseases or not, using the passages.
+Task: explain why this product suits this user's diseases or not, using the passages. If the user has no disease, explain it for healthy eating in general. Speak to the user directly ("vous" in French, "you" in English).
 {NUMBERS_RULE}
 {FACTS_RULE}
 Return exactly:
@@ -153,6 +210,7 @@ Question: "{question}"
 Task: answer about THIS product: quote its label values or its scores, and say what the passages recommend for the user's diseases.
 If the question is not about food for type 2 diabetes, high blood pressure or high cholesterol, set "in_scope": false.
 Answer in 1 to 4 short sentences. Health facts come from the passages only; the product's own values come from its label above.
+{QUESTION_RULE}
 {NUMBERS_RULE}
 {FACTS_RULE}
 Return exactly:
@@ -181,7 +239,7 @@ def scanned_text(scanned: list[ScannedProduct]) -> str:
         return "(none)"
     lines = []
     for i, item in enumerate(scanned, start=1):
-        data = item.model_dump(exclude_defaults=True, exclude={"chat"})
+        data = _with_numbers(item.model_dump(exclude_defaults=True, exclude={"chat"}), item)
         lines.append(f"P{i}. {json.dumps(data, ensure_ascii=False)}")
         for turn in item.chat:
             who = "User" if turn.role == "user" else "Assistant"
@@ -214,6 +272,7 @@ Rules:
 - A question only about the list itself (which products were scanned, their scores, what was said in their chats): answer from the list, set "from_scan_list": true, and give no health advice.
 - If the question is not about food for type 2 diabetes, high blood pressure or high cholesterol, and not about the scanned products, set "in_scope": false.
 Answer in 1 to 4 short sentences. Health facts come from the passages only.
+{QUESTION_RULE}
 {NUMBERS_RULE}
 {FACTS_RULE}
 Return exactly:

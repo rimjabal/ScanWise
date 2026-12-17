@@ -83,6 +83,18 @@ python -m pytest
 The tests use a fake LLM and a fake embedder, so they need neither Ollama nor the models.
 They cover the guardrails, the ingestion, the retrieval and every endpoint.
 
+### Test the answers of the real model
+
+`eval/questions.py` holds 38 real questions (analysis, "can I eat it once a week?", general
+questions, refusals) with what a good answer must contain. With the server running:
+
+```powershell
+.venv\Scripts\python.exe eval\run_eval.py
+```
+
+Each answer is printed with `OK` or `BAD` and the reason. Run it after changing a prompt, a
+document or a setting, and compare the total with the previous run.
+
 ## Endpoints
 
 Every answer is JSON with `status`, `text` and `sources`:
@@ -142,7 +154,9 @@ while scores and alerts keep working.
 | `app/ollama_client.py` | Calls to Ollama (embeddings and JSON answers) |
 | `app/guardrails.py` | Refusals, required sources, allergen and medication checks |
 | `app/prompts.py` | The instructions given to the model |
+| `app/portions.py` | Grams per portion and share of the WHO daily limits, computed by the code |
 | `app/schemas.py` | The JSON shapes (requests and answers) |
 | `app/config.py` | Settings from `.env` |
 | `ingest.py` | Indexes `knowledge/` |
 | `tests/` | pytest tests |
+| `eval/` | Test questions for the real model (`run_eval.py`) |

@@ -16,6 +16,9 @@ class Product {
   final List<String> tracesTags; // "may contain traces of" (same tags)
   final List<String> analysisTags; // ["en:non-vegan", ...]
   final List<String> countriesTags; // ["en:morocco", ...]
+  final String
+  servingSize; // portion as written on the pack: "30 g", "1 can (330 ml)"
+  final double? servingGrams; // the same portion in g or ml, null if unknown
 
   const Product({
     required this.barcode,
@@ -32,6 +35,8 @@ class Product {
     this.tracesTags = const [],
     this.analysisTags = const [],
     this.countriesTags = const [],
+    this.servingSize = '',
+    this.servingGrams,
   });
 
   /// Organic = has an organic label (EU leaf, AB, "bio"…).
@@ -86,6 +91,8 @@ class Product {
       tracesTags: _list(json['traces_tags']),
       analysisTags: _list(json['ingredients_analysis_tags']),
       countriesTags: _list(json['countries_tags']),
+      servingSize: (json['serving_size'] ?? '').toString(),
+      servingGrams: _grams(json['serving_quantity']),
     );
   }
 
@@ -105,6 +112,8 @@ class Product {
     'traces': tracesTags,
     'analysis': analysisTags,
     'countries': countriesTags,
+    'servingSize': servingSize,
+    'servingGrams': servingGrams,
   };
 
   factory Product.fromJson(Map<String, dynamic> json) => Product(
@@ -122,7 +131,18 @@ class Product {
     tracesTags: _list(json['traces']),
     analysisTags: _list(json['analysis']),
     countriesTags: _list(json['countries']),
+    servingSize: json['servingSize'] ?? '',
+    servingGrams: _grams(json['servingGrams']),
   );
+
+  /// A portion in grams; the API sends a number or text ("30"). Zero or
+  /// absurd values mean "unknown".
+  static double? _grams(dynamic value) {
+    final grams = value is num
+        ? value.toDouble()
+        : double.tryParse(value?.toString() ?? '');
+    return grams != null && grams > 0 && grams <= 2000 ? grams : null;
+  }
 
   static List<String> _list(dynamic value) =>
       value is List ? value.map((e) => e.toString()).toList() : [];

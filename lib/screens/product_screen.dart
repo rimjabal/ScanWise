@@ -111,7 +111,14 @@ class _ProductScreenState extends State<ProductScreen> {
   /// Asks the AI server in the background. The score is already shown: if the AI
   /// doesn't answer (offline, server down), we just show "AI unavailable".
   Future<void> _loadAi(Product product, ScoreResult score) async {
-    final insight = await AiService.analyzeProduct(product, score, _profile);
+    ProductInsight? insight;
+    try {
+      insight = await AiService.analyzeProduct(product, score, _profile);
+    } catch (_) {
+      // Any bug must end in "AI unavailable" + Retry, never in an
+      // endless spinner.
+      insight = null;
+    }
     if (!mounted) return;
     setState(() {
       _insight = insight;

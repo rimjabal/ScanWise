@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:scanwise/models/allergen.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:scanwise/models/nutriments.dart';
 import 'package:scanwise/models/product.dart';
 import 'package:scanwise/models/user_profile.dart';
@@ -57,6 +58,7 @@ void main() {
   };
 
   setUp(() {
+    SharedPreferences.setMockInitialValues({}); // no saved AI answer
     dotenv.loadFromString(envString: 'RAG_SERVER_URL=http://ai.test:8000/');
     AiService.timeoutOverride = null;
   });
@@ -69,6 +71,102 @@ void main() {
       return http.Response.bytes(utf8.encode(jsonEncode(json)), 200);
     });
   }
+
+  test('a product with additives is sent (it crashed before)', () async {
+    // Indomie 0089686120110: the additive list crashed before the request,
+    // leaving an endless spinner.
+    var sent = <String, dynamic>{};
+    fakeServer((path, body) {
+      sent = Map<String, dynamic>.from(body);
+      return {
+        'status': 'ok',
+        'text': 'Ok.',
+        'sources': [source],
+      };
+    });
+    const noodles = Product(
+      barcode: '0089686120110',
+      name: 'Indomie',
+      additivesTags: ['en:e621', 'en:e330'],
+    );
+    final score = ScoreService.score(noodles, profile);
+    expect(score.additives, isNotEmpty);
+    final insight = await AiService.analyzeProduct(noodles, score, profile);
+    expect(insight!.summary, 'Ok.');
+    expect(
+      (sent['product'] as Map)['additives'],
+      hasLength(score.additives.length),
+    );
+  });
+
+  test('the portion size is sent with the product', () {
+    const candy = Product(
+      barcode: '1',
+      name: 'Cotton candy',
+      servingSize: '1 bag (30 g)',
+      servingGrams: 30,
+    );
+    final json = AiService.productJson(candy, null);
+    expect(json['serving_size'], '1 bag (30 g)');
+    expect(json['serving_g'], 30);
+  });
+
+  test('Open Food Facts portion: text or number, absurd values ignored', () {
+    Product read(Object? q) => Product.fromApi({
+      'code': '1',
+      'serving_size': '30 g',
+      'serving_quantity': q,
+    });
+    expect(read('30').servingGrams, 30);
+    expect(read(30).servingGrams, 30);
+    expect(read(0).servingGrams, isNull);
+    expect(read(null).servingGrams, isNull);
+    expect(read(99999).servingGrams, isNull);
+  });
+
+  group('Saved analyses', () {
+    test('a good analysis is reused: the AI is asked only once', () async {
+      var calls = 0;
+      fakeServer((path, body) {
+        calls++;
+        return {
+          'status': 'ok',
+          'text': 'Trop sucré.',
+          'sources': [source],
+        };
+      });
+      final score = ScoreService.score(product, profile);
+      final first = await AiService.analyzeProduct(product, score, profile);
+      final again = await AiService.analyzeProduct(product, score, profile);
+      expect(first!.summary, 'Trop sucré.');
+      expect(again!.summary, 'Trop sucré.');
+      expect(calls, 1);
+    });
+
+    test('a new profile or a failed answer asks again', () async {
+      var calls = 0;
+      fakeServer((path, body) {
+        calls++;
+        return {'status': 'no_source', 'text': 'Pas de source.'};
+      });
+      final score = ScoreService.score(product, profile);
+      await AiService.analyzeProduct(product, score, profile);
+      await AiService.analyzeProduct(product, score, profile);
+      expect(calls, 2); // "no source" is never saved
+
+      fakeServer((path, body) {
+        calls++;
+        return {
+          'status': 'ok',
+          'text': 'Ok.',
+          'sources': [source],
+        };
+      });
+      await AiService.analyzeProduct(product, score, profile);
+      await AiService.analyzeProduct(product, score, null); // other profile
+      expect(calls, 4);
+    });
+  });
 
   group('AI unavailable (BF23)', () {
     test('server unreachable: every AI method returns null, scores and '

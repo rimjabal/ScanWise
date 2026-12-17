@@ -44,6 +44,8 @@ class ProductData(BaseModel):
     brand: str = ""
     category: str = ""
     nutriscore: str | None = None
+    serving_size: str = Field("", max_length=100)  # as written on the pack: "1 bag (30 g)"
+    serving_g: float | None = Field(None, gt=0, le=2000)  # the same portion in g or ml
     per_100g: dict[str, float | None] = {}
     additives: list[str] = []
     allergens: list[str] = []
@@ -70,6 +72,8 @@ class ScannedProduct(BaseModel):
     name: str = Field("", max_length=200)
     brand: str = Field("", max_length=200)
     category: str = Field("", max_length=200)
+    serving_size: str = Field("", max_length=100)
+    serving_g: float | None = Field(None, gt=0, le=2000)
     per_100g: dict[str, float | None] = {}
     general_score: int | None = None
     personal_score: int | None = None

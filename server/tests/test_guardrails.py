@@ -119,3 +119,44 @@ def test_high_claim_backed_by_the_apps_flag_is_kept():
 def test_numbers_and_low_values_are_not_claims():
     assert guardrails.unsupported_claims("Il contient peu de sel (0,1 g).", []) == []
     assert guardrails.unsupported_claims("It has 10.6 g of sugars per 100 g.", []) == []
+
+
+def test_within_the_limits_is_never_accepted_from_the_model():
+    text = "Il contient 60 g de glucides, ce qui est dans les limites recommandées."
+    assert guardrails.unsupported_claims(text, ["sugar"]) == [text]
+
+
+def test_judgments_the_app_did_not_make_are_found():
+    assert guardrails.unsupported_claims("460 kcal, c'est acceptable.", []) != []
+    assert guardrails.unsupported_claims("66 g de glucides, au-dessus de la recommandation.", []) != []
+    assert guardrails.unsupported_claims("10 g de graisses saturées, conforme à l'OMS.", ["saturatedFat"]) != []
+
+
+def test_a_disease_the_user_does_not_have_is_removed():
+    text = "Il contient 4,4 g de sel. Ce n'est pas idéal en cas de diabète."
+    assert guardrails.without_unsupported(text, [], diseases=[]) == "Il contient 4,4 g de sel."
+    assert guardrails.unsupported_claims(text, [], diseases=["diabetes"]) == []
+
+
+def test_a_connector_left_alone_is_removed():
+    text = "Il est riche en sucre. Cependant, il contient 0 g de sel."
+    assert guardrails.without_unsupported(text, []) == "Il contient 0 g de sel."
+
+
+def test_the_risk_of_a_disease_may_be_named_to_anyone():
+    text = "Les céréales complètes réduisent le risque de diabète de type 2."
+    assert guardrails.unsupported_claims(text, [], diseases=[]) == []
+
+
+def test_the_language_of_a_question():
+    assert guardrails.question_language("can i eat it once a week ?", "fr") == "en"
+    assert guardrails.question_language("Est-ce que je peux en manger tous les jours ?", "en") == "fr"
+    assert guardrails.question_language("هل يمكنني أكله؟", "fr") == "ar"
+    assert guardrails.question_language("Coca ?", "fr") == "fr"  # unclear: the app's language
+
+
+def test_a_percentage_the_model_computed_itself_is_found():
+    known = "Eaten every day: 22% of the WHO daily limit. Free sugars under 10% of energy."
+    text = "Un verre représente 44% de la limite. Une portion représente 22 % de la limite."
+    assert guardrails.unsupported_claims(text, None, None, known) == ["Un verre représente 44% de la limite."]
+    assert guardrails.without_unsupported("Moins de 10% de l'énergie.", None, None, known) == "Moins de 10% de l'énergie."
