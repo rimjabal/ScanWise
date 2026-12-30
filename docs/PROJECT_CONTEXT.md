@@ -77,7 +77,8 @@ server/                  AI server: app/ (config, schemas, ollama_client, knowle
                          swaps = what can replace a product), ingest.py, knowledge/ (validated documents), tests/
 android/app/proguard-rules.pro   -dontwarn for ML Kit chinese/devanagari/japanese/korean (R8 release fix)
 ios/Podfile              platform :ios, '15.5' (ML Kit minimum)
-README.md                setup (Supabase, AI server address), formulas, rules, troubleshooting
+README.md                presentation of the project (French)
+docs/guide-technique.md  setup (Supabase, AI server address), formulas, rules, troubleshooting
 docs/conception/         OLD UML diagrams: not a reference, do not edit
 ```
 
