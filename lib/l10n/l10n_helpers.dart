@@ -76,6 +76,18 @@ String riskLabel(AppLocalizations t, Risk risk) {
   }
 }
 
+/// Why the general score has a maximum ("Low nutritional quality: capped").
+String capLabel(AppLocalizations t, ScoreCap cap) {
+  switch (cap) {
+    case ScoreCap.nutrition:
+      return t.cappedByNutrition;
+    case ScoreCap.additive:
+      return t.cappedByAdditive;
+    case ScoreCap.missingData:
+      return t.cappedNoData;
+  }
+}
+
 /// Sentence explaining a personal rule ("Contains gluten", "High in sugar"…).
 String noteLabel(AppLocalizations t, NoteType type) {
   switch (type) {
@@ -95,14 +107,18 @@ String noteLabel(AppLocalizations t, NoteType type) {
       return t.noteAnimal;
     case NoteType.sugar:
       return t.noteSugar;
+    case NoteType.sugarVeryHigh:
+      return t.noteSugarVeryHigh;
     case NoteType.saltVeryHigh:
       return t.noteSaltVeryHigh;
-    case NoteType.saltHigh:
-      return t.noteSaltHigh;
+    case NoteType.saltModerate:
+      return t.noteSaltModerate;
     case NoteType.sodiumAdditive:
       return t.noteSodiumAdditive;
     case NoteType.saturatedFat:
       return t.noteSaturatedFat;
+    case NoteType.saturatedFatModerate:
+      return t.noteSaturatedFatModerate;
     case NoteType.transFat:
       return t.noteTransFat;
   }

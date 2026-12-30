@@ -247,7 +247,7 @@ class AiService {
       'general_score': ?s?.general,
       'personal_score': ?s?.personal,
       // Everything the app's rules found bad for this user: conflicts AND
-      // score penalties ("sugar", "saltHigh"…). The server only lets the AI
+      // score penalties ("sugar", "saltModerate"…). The server only lets the AI
       // call a value "high" when it is in this list.
       'conflicts': [
         for (final note in s?.notes ?? const <ProfileNote>[])

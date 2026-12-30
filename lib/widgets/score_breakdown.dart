@@ -47,8 +47,13 @@ class ScoreBreakdown extends StatelessWidget {
           '${score.organic ? 100 : 0} × 0.1 = ${score.organic ? '10.0' : '0.0'}',
         ),
         const Divider(),
-        if (score.cappedByAdditive)
-          row(t.cappedByAdditive, '≤ 49', color: AppColors.bad),
+        // The ceiling that lowered the score, if any: "≤ 35".
+        if (score.cap != null)
+          row(
+            capLabel(t, score.cap!),
+            '≤ ${score.capValue}',
+            color: AppColors.bad,
+          ),
         // Personal adjustments: "-15  Rich in sugar (diabetic profile)".
         for (final note in adjustments)
           row(
