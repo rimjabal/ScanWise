@@ -253,6 +253,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get noteSugar => 'Too much sugar for your profile';
 
   @override
+  String get noteSugarVeryHigh =>
+      'Very sugary (22.5 g/100 g or more): not recommended with diabetes';
+
+  @override
   String get analyzing => 'Analyzing…';
 
   @override
@@ -278,6 +282,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get cappedByAdditive => 'High-risk additive: capped';
+
+  @override
+  String get cappedByNutrition => 'Low nutritional quality: capped';
+
+  @override
+  String get cappedNoData => 'Nutrition values unknown: capped';
 
   @override
   String get noNutritionData => 'No nutrition data for this product.';
@@ -599,17 +609,22 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get noteSaltVeryHigh =>
-      'Very salty (more than 2 g/100 g): not recommended with hypertension';
+      'Very salty (more than 1.5 g/100 g): not recommended with hypertension';
 
   @override
-  String get noteSaltHigh => 'High in salt (more than 1.5 g/100 g)';
+  String get noteSaltModerate => 'Moderately salty (more than 0.3 g/100 g)';
 
   @override
   String get noteSodiumAdditive =>
       'Contains sodium additives (nitrite, glutamate…)';
 
   @override
-  String get noteSaturatedFat => 'High in saturated fat (more than 5 g/100 g)';
+  String get noteSaturatedFat =>
+      'High in saturated fat (more than 5 g/100 g): not recommended with high cholesterol';
+
+  @override
+  String get noteSaturatedFatModerate =>
+      'Moderate in saturated fat (more than 1.5 g/100 g)';
 
   @override
   String get noteTransFat =>
@@ -707,6 +722,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get carbs => 'Carbs';
+
+  @override
+  String macrosShort(int protein, int carbs, int fat) {
+    return 'P $protein g · C $carbs g · F $fat g';
+  }
 
   @override
   String get fat => 'Fat';

@@ -571,6 +571,12 @@ abstract class AppLocalizations {
   /// **'Too much sugar for your profile'**
   String get noteSugar;
 
+  /// No description provided for @noteSugarVeryHigh.
+  ///
+  /// In en, this message translates to:
+  /// **'Very sugary (22.5 g/100 g or more): not recommended with diabetes'**
+  String get noteSugarVeryHigh;
+
   /// No description provided for @analyzing.
   ///
   /// In en, this message translates to:
@@ -624,6 +630,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'High-risk additive: capped'**
   String get cappedByAdditive;
+
+  /// No description provided for @cappedByNutrition.
+  ///
+  /// In en, this message translates to:
+  /// **'Low nutritional quality: capped'**
+  String get cappedByNutrition;
+
+  /// No description provided for @cappedNoData.
+  ///
+  /// In en, this message translates to:
+  /// **'Nutrition values unknown: capped'**
+  String get cappedNoData;
 
   /// No description provided for @noNutritionData.
   ///
@@ -1216,14 +1234,14 @@ abstract class AppLocalizations {
   /// No description provided for @noteSaltVeryHigh.
   ///
   /// In en, this message translates to:
-  /// **'Very salty (more than 2 g/100 g): not recommended with hypertension'**
+  /// **'Very salty (more than 1.5 g/100 g): not recommended with hypertension'**
   String get noteSaltVeryHigh;
 
-  /// No description provided for @noteSaltHigh.
+  /// No description provided for @noteSaltModerate.
   ///
   /// In en, this message translates to:
-  /// **'High in salt (more than 1.5 g/100 g)'**
-  String get noteSaltHigh;
+  /// **'Moderately salty (more than 0.3 g/100 g)'**
+  String get noteSaltModerate;
 
   /// No description provided for @noteSodiumAdditive.
   ///
@@ -1234,8 +1252,14 @@ abstract class AppLocalizations {
   /// No description provided for @noteSaturatedFat.
   ///
   /// In en, this message translates to:
-  /// **'High in saturated fat (more than 5 g/100 g)'**
+  /// **'High in saturated fat (more than 5 g/100 g): not recommended with high cholesterol'**
   String get noteSaturatedFat;
+
+  /// No description provided for @noteSaturatedFatModerate.
+  ///
+  /// In en, this message translates to:
+  /// **'Moderate in saturated fat (more than 1.5 g/100 g)'**
+  String get noteSaturatedFatModerate;
 
   /// No description provided for @noteTransFat.
   ///
@@ -1422,6 +1446,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Carbs'**
   String get carbs;
+
+  /// No description provided for @macrosShort.
+  ///
+  /// In en, this message translates to:
+  /// **'P {protein} g · C {carbs} g · F {fat} g'**
+  String macrosShort(int protein, int carbs, int fat);
 
   /// No description provided for @fat.
   ///

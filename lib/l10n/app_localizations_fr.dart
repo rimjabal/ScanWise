@@ -255,6 +255,10 @@ class AppLocalizationsFr extends AppLocalizations {
   String get noteSugar => 'Trop sucré pour votre profil';
 
   @override
+  String get noteSugarVeryHigh =>
+      'Très sucré (22,5 g/100 g ou plus) : déconseillé en cas de diabète';
+
+  @override
   String get analyzing => 'Analyse…';
 
   @override
@@ -280,6 +284,12 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get cappedByAdditive => 'Additif à risque : plafonné';
+
+  @override
+  String get cappedByNutrition => 'Qualité nutritionnelle faible : plafonné';
+
+  @override
+  String get cappedNoData => 'Valeurs nutritionnelles inconnues : plafonné';
 
   @override
   String get noNutritionData =>
@@ -608,10 +618,10 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get noteSaltVeryHigh =>
-      'Très salé (plus de 2 g/100 g) : déconseillé en cas d\'hypertension';
+      'Très salé (plus de 1,5 g/100 g) : déconseillé en cas d\'hypertension';
 
   @override
-  String get noteSaltHigh => 'Riche en sel (plus de 1,5 g/100 g)';
+  String get noteSaltModerate => 'Modérément salé (plus de 0,3 g/100 g)';
 
   @override
   String get noteSodiumAdditive =>
@@ -619,7 +629,11 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get noteSaturatedFat =>
-      'Riche en graisses saturées (plus de 5 g/100 g)';
+      'Riche en graisses saturées (plus de 5 g/100 g) : déconseillé en cas de cholestérol';
+
+  @override
+  String get noteSaturatedFatModerate =>
+      'Teneur modérée en graisses saturées (plus de 1,5 g/100 g)';
 
   @override
   String get noteTransFat =>
@@ -719,6 +733,11 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get carbs => 'Glucides';
+
+  @override
+  String macrosShort(int protein, int carbs, int fat) {
+    return 'P $protein g · G $carbs g · L $fat g';
+  }
 
   @override
   String get fat => 'Lipides';
