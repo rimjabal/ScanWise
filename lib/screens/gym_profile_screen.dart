@@ -148,11 +148,13 @@ class _GymProfileScreenState extends State<GymProfileScreen> {
             Text(t.goal.toUpperCase(), style: theme.textTheme.labelSmall),
             const SizedBox(height: 8),
             SegmentedButton<Goal>(
+              // No check mark: "Maintenir" needs the room.
+              showSelectedIcon: false,
               segments: [
                 ButtonSegment(value: Goal.lose, label: Text(t.goalLose)),
                 ButtonSegment(
                   value: Goal.maintain,
-                  label: Text(t.goalMaintain),
+                  label: FittedBox(child: Text(t.goalMaintain)),
                 ),
                 ButtonSegment(value: Goal.gain, label: Text(t.goalGain)),
               ],
