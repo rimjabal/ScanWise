@@ -12,8 +12,8 @@ Future<void> main() async {
   // Needed before using plugins (shared_preferences, assets…) in main().
   WidgetsFlutterBinding.ensureInitialized();
 
-  // Load the keys from .env (Gemini + Supabase). If the Gemini key is
-  // missing, AI features just show "AI unavailable".
+  // Load the settings from .env (Supabase keys, AI server address). If
+  // the AI server address is missing, AI features show "AI unavailable".
   await dotenv.load(fileName: '.env', isOptional: true);
 
   // Connect to Supabase (auth, database, storage). Also restores the

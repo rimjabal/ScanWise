@@ -39,6 +39,6 @@ class SettingsService {
     await prefs.setBool('reduceMotion', value);
   }
 
-  /// Language code ("en", "fr" or "ar") used when we talk to Gemini.
+  /// Language code ("en", "fr" or "ar") sent to the AI server.
   String get languageCode => locale.value.languageCode;
 }

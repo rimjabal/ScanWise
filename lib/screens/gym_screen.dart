@@ -68,7 +68,7 @@ class _GymScreenState extends State<GymScreen> {
           ),
           SectionTitle(t.today),
           DailyTrackerCard(targets: targets),
-          SectionTitle(t.mealPlan, trailing: 'Gemini'),
+          SectionTitle(t.mealPlan, trailing: t.aiBadge),
           Text(t.mealPlanIntro, style: theme.textTheme.bodyMedium),
           const SizedBox(height: 12),
           FilledButton.icon(

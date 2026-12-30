@@ -4,9 +4,11 @@ import '../l10n/app_localizations.dart';
 import '../services/storage_service.dart';
 import '../widgets/effects/depth_stack_list.dart';
 import '../widgets/saved_product_card.dart';
+import '../widgets/undo_snack_bar.dart';
 
 /// Every scanned product, newest first (SQLite).
-/// Swipe a card to delete it; cards stack in depth when scrolling.
+/// Swipe a card to delete it (with Undo); pull down to sync.
+/// Cards stack in depth when scrolling.
 class HistoryScreen extends StatefulWidget {
   const HistoryScreen({super.key});
 
@@ -30,13 +32,18 @@ class _HistoryScreenState extends State<HistoryScreen> {
     if (mounted) setState(() => _items = items);
   }
 
+  /// Removes the card from the screen at once, and from the history only
+  /// if the user doesn't tap "Undo" in the next seconds.
   Future<void> _delete(SavedProduct item) async {
     final t = AppLocalizations.of(context);
-    setState(() => _items!.remove(item)); // remove from the screen at once
-    await StorageService.instance.deleteScan(item);
-    if (!mounted) return;
-    ScaffoldMessenger.of(context)
-        .showSnackBar(SnackBar(content: Text(t.deleted)));
+    final index = _items!.indexOf(item);
+    setState(() => _items!.remove(item));
+    final undone = await showUndoSnackBar(context, t.deleted);
+    if (!undone) {
+      await StorageService.instance.deleteScan(item);
+    } else if (mounted) {
+      setState(() => _items!.insert(index.clamp(0, _items!.length), item));
+    }
   }
 
   Future<void> _clearAll() async {
@@ -83,22 +90,32 @@ class _HistoryScreenState extends State<HistoryScreen> {
       ),
       body: items == null
           ? const Center(child: CircularProgressIndicator())
-          : items.isEmpty
-          ? Padding(
-              padding: const EdgeInsets.all(24),
-              child: Text(t.noScansYet, style: theme.textTheme.bodyLarge),
-            )
-          : DepthStackList(
-              itemCount: items.length,
-              itemExtent: 104,
-              padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
-              itemBuilder: (context, i) => SavedProductCard(
-                key: ValueKey(items[i].key),
-                item: items[i],
-                onDelete: () => _delete(items[i]),
-                onReturn: () => _load(refresh: false),
-              ),
+          : RefreshIndicator(
+              onRefresh: _load,
+              child: items.isEmpty
+                  ? ListView(
+                      physics: const AlwaysScrollableScrollPhysics(),
+                      padding: const EdgeInsets.all(24),
+                      children: [
+                        Text(t.noScansYet, style: theme.textTheme.bodyLarge),
+                      ],
+                    )
+                  : _list(items),
             ),
+    );
+  }
+
+  Widget _list(List<SavedProduct> items) {
+    return DepthStackList(
+      itemCount: items.length,
+      itemExtent: 104,
+      padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+      itemBuilder: (context, i) => SavedProductCard(
+        key: ValueKey(items[i].key),
+        item: items[i],
+        onDelete: () => _delete(items[i]),
+        onReturn: () => _load(refresh: false),
+      ),
     );
   }
 }

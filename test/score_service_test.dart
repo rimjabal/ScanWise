@@ -100,17 +100,6 @@ void main() {
     expect(ScoreService.score(p, profile).hasConflict, isTrue);
   });
 
-  test('Cosmetic with a high-risk ingredient is Bad', () {
-    const p = Product(
-      barcode: '8',
-      name: 'x',
-      isCosmetic: true,
-      ingredientsText: 'Aqua, Propylparaben, Parfum, Limonene',
-    );
-    // high -> 20, minus 3 per other risky ingredient (2) = 14
-    expect(ScoreService.score(p, null).general, 14);
-  });
-
   test('OCR text: E-numbers are found', () {
     expect(AdditiveService.instance.findENumbers('Sucre, E 330, e-250, E471'), [
       'e330',

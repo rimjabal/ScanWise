@@ -24,13 +24,12 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
   late Set<Allergen> _allergies;
   final _otherAllergies = TextEditingController();
 
-  // The two groups shown on screen.
+  // The two groups shown on screen. Health conditions = the three
+  // diseases covered by the project (cahier des charges, 4.1).
   static const _conditions = [
     DietTag.diabetic,
     DietTag.hypertension,
     DietTag.highCholesterol,
-    DietTag.thyroid,
-    DietTag.pregnant,
   ];
   static const _diets = [
     DietTag.vegetarian,
@@ -38,9 +37,6 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
     DietTag.halal,
     DietTag.glutenFree,
     DietTag.lactoseIntolerant,
-    DietTag.nutAllergy,
-    DietTag.athlete,
-    DietTag.weightLoss,
   ];
 
   @override

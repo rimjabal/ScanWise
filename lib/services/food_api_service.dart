@@ -5,11 +5,10 @@ import 'package:http/http.dart' as http;
 import '../models/product.dart';
 import 'score_service.dart';
 
-/// Talks to the free Open Food Facts and Open Beauty Facts APIs (no key).
+/// Talks to the free Open Food Facts API (no key).
 /// Docs: https://openfoodfacts.github.io/openfoodfacts-server/api/
 class FoodApiService {
   static const _food = 'https://world.openfoodfacts.org';
-  static const _beauty = 'https://world.openbeautyfacts.org';
 
   // Open Food Facts asks every app to send a User-Agent with its name.
   static const _headers = {
@@ -22,27 +21,23 @@ class FoodApiService {
       'brands,image_front_url,image_url,ingredients_text,ingredients_text_fr,'
       'ingredients_text_en,nutriments,nutriscore_grade,additives_tags,'
       'labels_tags,categories_tags,allergens_tags,traces_tags,ingredients_analysis_tags,'
-      'countries_tags';
+      'countries_tags,serving_size,serving_quantity';
 
-  /// Looks for a barcode in Open Food Facts, then in Open Beauty Facts.
+  // Alternatives already found, by barcode and language. Open Food Facts
+  // limits how often its search can be called: asking again for the same
+  // product (scrolling back, opening it twice) would be refused.
+  static final _alternatives = <String, List<Product>>{};
+
+  /// Looks for a barcode in Open Food Facts.
   /// Returns null if the product doesn't exist.
   /// Throws an exception if there is no internet.
   static Future<Product?> fetchProduct(
     String barcode, {
     String lang = 'fr',
   }) async {
-    final food = await _fetch(_food, barcode, isCosmetic: false, lang: lang);
-    if (food != null) return food;
-    return _fetch(_beauty, barcode, isCosmetic: true, lang: lang);
-  }
-
-  static Future<Product?> _fetch(
-    String host,
-    String barcode, {
-    required bool isCosmetic,
-    required String lang,
-  }) async {
-    final url = Uri.parse('$host/api/v2/product/$barcode.json?fields=$_fields');
+    final url = Uri.parse(
+      '$_food/api/v2/product/$barcode.json?fields=$_fields',
+    );
     final response = await http
         .get(url, headers: _headers)
         .timeout(const Duration(seconds: 12));
@@ -54,7 +49,7 @@ class FoodApiService {
     final body = jsonDecode(response.body) as Map<String, dynamic>;
     // status = 1 means "product found".
     if (body['status'] != 1 || body['product'] == null) return null;
-    return Product.fromApi(body['product'], isCosmetic: isCosmetic, lang: lang);
+    return Product.fromApi(body['product'], lang: lang);
   }
 
   /// Healthier alternatives: same category, better general score.
@@ -62,23 +57,32 @@ class FoodApiService {
   /// 1. We search the most specific category, products sold in Morocco first.
   /// 2. If we find less than 3, we also search worldwide.
   /// 3. We compute OUR score for each one and keep the better ones.
+  ///
+  /// The result is kept in memory, so the same product is searched once.
+  /// Throws an exception if Open Food Facts can't answer (no internet, too
+  /// many searches): a failure must not look like "no better product".
   static Future<List<Product>> searchAlternatives(
     Product product, {
     String lang = 'fr',
   }) async {
+    final key = '${product.barcode}/$lang';
+    final saved = _alternatives[key];
+    if (saved != null) return saved;
+
     final category = product.mainCategory;
     if (category == null) return [];
     final currentScore = ScoreService.score(product, null).general;
 
     final results = <String, Product>{};
     for (final country in ['en:morocco', null]) {
-      final found = await _search(
-        product.isCosmetic ? _beauty : _food,
-        category,
-        country,
-        product.isCosmetic,
-        lang,
-      );
+      List<Product> found;
+      try {
+        found = await _search(category, country, lang);
+      } catch (_) {
+        // The worldwide search failed but Morocco gave some: keep those.
+        if (results.isEmpty) rethrow;
+        break;
+      }
       for (final p in found) {
         if (p.barcode != product.barcode && p.name.isNotEmpty) {
           results.putIfAbsent(p.barcode, () => p);
@@ -101,14 +105,12 @@ class FoodApiService {
       if (diff != 0) return diff;
       return (b.isSoldInMorocco ? 1 : 0) - (a.isSoldInMorocco ? 1 : 0);
     });
-    return better.take(8).toList();
+    return _alternatives[key] = better.take(8).toList();
   }
 
   static Future<List<Product>> _search(
-    String host,
     String category,
     String? country,
-    bool isCosmetic,
     String lang,
   ) async {
     final params = {
@@ -119,19 +121,16 @@ class FoodApiService {
       'page_size': '30',
       'sort_by': 'popularity_key',
     };
-    final url = Uri.parse('$host/api/v2/search')
+    final url = Uri.parse('$_food/api/v2/search')
         .replace(queryParameters: params);
     final response = await http
         .get(url, headers: _headers)
         .timeout(const Duration(seconds: 15));
-    if (response.statusCode != 200) return [];
-
+    if (response.statusCode != 200) {
+      throw Exception('HTTP ${response.statusCode}');
+    }
     final body = jsonDecode(response.body) as Map<String, dynamic>;
     final list = (body['products'] as List?) ?? [];
-    return list
-        .map(
-          (json) => Product.fromApi(json, isCosmetic: isCosmetic, lang: lang),
-        )
-        .toList();
+    return list.map((json) => Product.fromApi(json, lang: lang)).toList();
   }
 }

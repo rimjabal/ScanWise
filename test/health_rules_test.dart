@@ -101,19 +101,34 @@ void main() {
     });
   });
 
-  group('Thyroid', () {
-    test('soy and iodized salt give info notes, never points', () {
-      final user = profile(tags: {DietTag.thyroid});
+  group('Scope: three diseases only', () {
+    test('the profile offers exactly diabetes, hypertension, cholesterol '
+        'and the five diets', () {
+      expect(DietTag.values.toSet(), {
+        DietTag.diabetic,
+        DietTag.hypertension,
+        DietTag.highCholesterol,
+        DietTag.vegetarian,
+        DietTag.vegan,
+        DietTag.halal,
+        DietTag.glutenFree,
+        DietTag.lactoseIntolerant,
+      });
+    });
+
+    test('a high-protein, high-calorie product gets no bonus or penalty '
+        'without a disease rule', () {
+      final user = profile(tags: {DietTag.halal});
       const p = Product(
         barcode: '6',
         name: 'x',
         nutriscoreGrade: 'b',
-        ingredientsText: 'Eau, protéines de soja, sel iodé',
+        nutriments: Nutriments(proteins: 25, energyKcal: 500),
+        ingredientsText: 'Eau, protéines de soja, café, sel iodé',
       );
       final r = ScoreService.score(p, user);
-      expect(note(r, NoteType.thyroidSoy)?.isInfo, isTrue);
-      expect(note(r, NoteType.thyroidIodizedSalt)?.isInfo, isTrue);
-      expect(r.personal, r.general); // no penalty
+      expect(r.notes, isEmpty);
+      expect(r.personal, r.general);
     });
   });
 

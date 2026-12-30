@@ -49,6 +49,8 @@ class _DepthStackListState extends State<DepthStackList> {
     final reduced = Motion.isReduced(context);
 
     return ListView.builder(
+      // always scrollable, so pull-to-refresh works with a few items too
+      physics: const AlwaysScrollableScrollPhysics(),
       controller: _controller,
       padding: widget.padding,
       itemExtent: widget.itemExtent,

@@ -45,7 +45,8 @@ class GymService {
         .select()
         .eq('user_id', _uid)
         .gte('created_at', midnight.toUtc().toIso8601String())
-        .order('created_at');
+        // In the order they were added (Supabase's default is newest first).
+        .order('created_at', ascending: true);
     return rows.map(FoodLog.fromRow).toList();
   }
 
@@ -81,7 +82,9 @@ class GymService {
         .from('weight_logs')
         .select()
         .eq('user_id', _uid)
-        .order('logged_on');
+        // Oldest first: the chart starts at the first weight.
+        // (Supabase's default is newest first.)
+        .order('logged_on', ascending: true);
     return rows.map(WeightLog.fromRow).toList();
   }
 

@@ -31,11 +31,18 @@ class _MicButtonState extends State<MicButton> {
       setState(() => _listening = false);
       return;
     }
+    final messenger = ScaffoldMessenger.of(context);
     final available = await _speech.initialize(
       onStatus: (status) {
         if ((status == 'done' || status == 'notListening') && mounted) {
           setState(() => _listening = false);
         }
+      },
+      // E.g. no offline voice pack for this language on the phone.
+      onError: (_) {
+        if (!mounted) return;
+        setState(() => _listening = false);
+        messenger.showSnackBar(SnackBar(content: Text(t.micUnavailable)));
       },
     );
     if (!mounted) return;
@@ -46,7 +53,9 @@ class _MicButtonState extends State<MicButton> {
     }
     setState(() => _listening = true);
     await _speech.listen(
-      listenOptions: SpeechListenOptions(localeId: _locale()),
+      // onDevice: the voice is recognized on the phone and never sent to
+      // an online speech service.
+      listenOptions: SpeechListenOptions(localeId: _locale(), onDevice: true),
       onResult: (r) => widget.onText(r.recognizedWords, r.finalResult),
     );
   }

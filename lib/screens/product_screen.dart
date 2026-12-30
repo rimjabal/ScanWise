@@ -18,7 +18,6 @@ import '../widgets/allergy_banner.dart';
 import '../widgets/ai_insight_card.dart';
 import '../widgets/alternatives_section.dart';
 import '../widgets/effects/flip_reveal.dart';
-import '../widgets/health_notes.dart';
 import '../widgets/medical_disclaimer.dart';
 import '../widgets/effects/shake.dart';
 import '../widgets/nutrition_section.dart';
@@ -50,7 +49,7 @@ class _ProductScreenState extends State<ProductScreen> {
   bool _revealed = false; // true when the flip is finished
   bool _favorite = false;
   int _shakeTrigger = 0;
-  ProductInsight? _insight; // Gemini explanation (null = unavailable)
+  ProductInsight? _insight; // AI explanation (null = unavailable)
   bool _aiLoading = true;
 
   final _profile = ProfileService.instance.current;
@@ -109,10 +108,17 @@ class _ProductScreenState extends State<ProductScreen> {
     _loadAi(product, score);
   }
 
-  /// Asks Gemini in the background. The score is already shown: if the AI
-  /// doesn't answer (offline, no key), we just show "AI unavailable".
+  /// Asks the AI server in the background. The score is already shown: if the AI
+  /// doesn't answer (offline, server down), we just show "AI unavailable".
   Future<void> _loadAi(Product product, ScoreResult score) async {
-    final insight = await AiService.analyzeProduct(product, score, _profile);
+    ProductInsight? insight;
+    try {
+      insight = await AiService.analyzeProduct(product, score, _profile);
+    } catch (_) {
+      // Any bug must end in "AI unavailable" + Retry, never in an
+      // endless spinner.
+      insight = null;
+    }
     if (!mounted) return;
     setState(() {
       _insight = insight;
@@ -254,44 +260,33 @@ class _ProductScreenState extends State<ProductScreen> {
         const SizedBox(height: 16),
         ProfileWarningBanner(conflicts: score.conflicts),
       ],
-      if (score.infoNotes.isNotEmpty) ...[
-        const SizedBox(height: 16),
-        HealthNotes(notes: score.infoNotes),
-      ],
       // Any health warning -> "Not medical advice — consult a doctor".
       if (score.notes.isNotEmpty ||
           score.allergyContains.isNotEmpty ||
           score.allergyTraces.isNotEmpty)
         const MedicalDisclaimer(),
-      SectionTitle(
-        t.howWeScored,
-        trailing: product.isCosmetic ? null : '60 · 30 · 10',
+      SectionTitle(t.howWeScored, trailing: '60 · 30 · 10'),
+      ScoreBreakdown(score: score),
+      SectionTitle(t.aiAnalysis, trailing: t.aiBadge),
+      AiInsightCard(
+        insight: _insight,
+        loading: _aiLoading,
+        onRetry: () {
+          setState(() => _aiLoading = true);
+          _loadAi(product, score);
+        },
       ),
-      ScoreBreakdown(score: score, isCosmetic: product.isCosmetic),
-      SectionTitle(t.aiAnalysis, trailing: 'Gemini'),
-      AiInsightCard(insight: _insight, loading: _aiLoading),
-      if (!product.isCosmetic) ...[
-        SectionTitle(t.nutrition, trailing: t.per100g),
-        NutritionSection(n: product.nutriments),
-      ],
-      SectionTitle(
-        product.isCosmetic ? t.ingredientsToWatch : t.additives,
-        trailing: '${score.additives.length}',
-      ),
-      AdditivesSection(
-        additives: score.additives,
-        isCosmetic: product.isCosmetic,
-      ),
+      SectionTitle(t.nutrition, trailing: t.per100g),
+      NutritionSection(n: product.nutriments),
+      SectionTitle(t.additives, trailing: '${score.additives.length}'),
+      AdditivesSection(additives: score.additives),
       SectionTitle(t.healthierAlternatives),
-      AlternativesSection(
-        product: product,
-        aiIdeas: _insight?.alternatives ?? const [],
-      ),
+      AlternativesSection(product: product, score: score),
     ];
   }
 }
 
-/// Shown when the barcode is not in Open Food Facts / Open Beauty Facts.
+/// Shown when the barcode is not in Open Food Facts.
 class _NotFoundView extends StatelessWidget {
   final String barcode;
   const _NotFoundView({required this.barcode});

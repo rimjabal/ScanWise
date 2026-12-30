@@ -1,4 +1,4 @@
-/// Risk level of an additive or cosmetic ingredient (like Yuka).
+/// Risk level of a food additive (like Yuka).
 enum Risk {
   none,
   limited,
@@ -9,10 +9,10 @@ enum Risk {
       Risk.values.firstWhere((r) => r.name == name, orElse: () => Risk.none);
 }
 
-/// One food additive (E-number) or cosmetic ingredient from our local
-/// JSON files in assets/data/.
+/// One food additive (E-number) from our local
+/// JSON file assets/data/additives.json.
 class Additive {
-  final String code; // "e330" for food, ingredient key for cosmetics
+  final String code; // "e330"
   final String name; // "Citric acid"
   final Risk risk;
   final Map<String, String>

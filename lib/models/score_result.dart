@@ -6,36 +6,24 @@ enum NoteType {
   // Conflicts (red banner)
   gluten,
   milk,
-  nuts,
   pork,
   alcohol,
   gelatin,
   meat,
   animal,
-  pregnancyRisk,
   saltVeryHigh, // hypertension
   transFat, // high cholesterol
   // Score adjustments
-  sugar,
-  calories,
-  caffeine,
-  riskyAdditive,
-  protein,
-  fiber,
+  sugar, // diabetes
   saltHigh, // hypertension
   sodiumAdditive, // hypertension
   saturatedFat, // high cholesterol
-  // Information only (no points): thyroid
-  thyroidSoy,
-  thyroidGoitrogens,
-  thyroidIodizedSalt,
 }
 
 /// What a note does to "Your score".
 enum NoteKind {
   conflict, // red banner + score capped
   adjustment, // + or - points
-  info, // just a note to read, no points
 }
 
 /// One personal rule that matched the product.
@@ -54,7 +42,6 @@ class ProfileNote {
   });
 
   bool get isConflict => kind == NoteKind.conflict;
-  bool get isInfo => kind == NoteKind.info;
 }
 
 /// Everything the product screen needs to show the score.
@@ -76,7 +63,7 @@ class ScoreResult {
   /// True when we had to guess (no Nutri-Score, no ingredients, OCR photo…).
   final bool estimated;
 
-  /// Food additives or risky cosmetic ingredients, worst first.
+  /// Food additives, worst first.
   final List<Additive> additives;
 
   /// Personal rules that matched.
@@ -127,7 +114,6 @@ class ScoreResult {
   List<ProfileNote> get conflicts => notes.where((n) => n.isConflict).toList();
   bool get hasConflict => conflicts.isNotEmpty;
 
-  List<ProfileNote> get infoNotes => notes.where((n) => n.isInfo).toList();
   List<ProfileNote> get adjustments =>
       notes.where((n) => n.kind == NoteKind.adjustment).toList();
 }

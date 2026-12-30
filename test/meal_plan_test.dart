@@ -5,10 +5,10 @@ import 'package:scanwise/models/product.dart';
 import 'package:scanwise/models/user_profile.dart';
 import 'package:scanwise/services/personal_score_service.dart';
 
-/// Meal plans: reading Gemini's JSON, and the allergy safety net that
+/// Meal plans: reading the AI server's JSON, and the allergy safety net that
 /// checks the plan before showing it.
 void main() {
-  // The kind of JSON Gemini returns.
+  // The kind of JSON the AI server returns.
   final json = {
     'title': 'Ftour marocain',
     'meals': [
@@ -31,7 +31,7 @@ void main() {
     ],
   };
 
-  test('Gemini JSON -> MealPlan, with totals', () {
+  test('AI server JSON -> MealPlan, with totals', () {
     final plan = MealPlan.fromJson(json);
     expect(plan.title, 'Ftour marocain');
     expect(plan.meals.length, 2);

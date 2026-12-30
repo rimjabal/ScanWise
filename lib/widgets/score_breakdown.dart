@@ -9,13 +9,8 @@ import '../theme.dart';
 /// the 3 parts of the food formula, then the personal adjustments.
 class ScoreBreakdown extends StatelessWidget {
   final ScoreResult score;
-  final bool isCosmetic;
 
-  const ScoreBreakdown({
-    super.key,
-    required this.score,
-    required this.isCosmetic,
-  });
+  const ScoreBreakdown({super.key, required this.score});
 
   @override
   Widget build(BuildContext context) {
@@ -36,28 +31,24 @@ class ScoreBreakdown extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (isCosmetic)
-          Text(t.cosmeticFormula, style: theme.textTheme.bodyMedium)
-        else ...[
-          // value × weight = points, for each part of the formula.
-          row(
-            t.nutrition,
-            '${score.nutritionPart} × 0.6 = ${(score.nutritionPart * 0.6).toStringAsFixed(1)}',
-          ),
-          const Divider(),
-          row(
-            t.additives,
-            '${score.additivesPart} × 0.3 = ${(score.additivesPart * 0.3).toStringAsFixed(1)}',
-          ),
-          const Divider(),
-          row(
-            t.organic,
-            '${score.organic ? 100 : 0} × 0.1 = ${score.organic ? '10.0' : '0.0'}',
-          ),
-          const Divider(),
-          if (score.cappedByAdditive)
-            row(t.cappedByAdditive, '≤ 49', color: AppColors.bad),
-        ],
+        // value × weight = points, for each part of the formula.
+        row(
+          t.nutrition,
+          '${score.nutritionPart} × 0.6 = ${(score.nutritionPart * 0.6).toStringAsFixed(1)}',
+        ),
+        const Divider(),
+        row(
+          t.additives,
+          '${score.additivesPart} × 0.3 = ${(score.additivesPart * 0.3).toStringAsFixed(1)}',
+        ),
+        const Divider(),
+        row(
+          t.organic,
+          '${score.organic ? 100 : 0} × 0.1 = ${score.organic ? '10.0' : '0.0'}',
+        ),
+        const Divider(),
+        if (score.cappedByAdditive)
+          row(t.cappedByAdditive, '≤ 49', color: AppColors.bad),
         // Personal adjustments: "-15  Rich in sugar (diabetic profile)".
         for (final note in adjustments)
           row(

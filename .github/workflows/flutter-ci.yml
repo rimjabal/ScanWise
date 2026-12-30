@@ -28,8 +28,17 @@ jobs:
       - name: Install dependencies
         run: flutter pub get
 
+      # .env is a bundled asset (pubspec.yaml) but is never committed (it holds
+      # the keys). The CI uses the template, with empty values: the app code
+      # and the tests don't need real keys.
+      - name: Create .env from the template
+        run: cp .env.example .env
+
+      # Infos are not fatal: since Flutter 3.47 every `material.dart` import is
+      # reported as deprecated (Material moves to package:material_ui). That
+      # migration is a separate task. Warnings and errors still fail the CI.
       - name: Analyze
-        run: flutter analyze
+        run: flutter analyze --no-fatal-infos
 
       - name: Test
         run: flutter test

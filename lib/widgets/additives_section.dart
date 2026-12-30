@@ -6,17 +6,12 @@ import '../models/additive.dart';
 import '../services/settings_service.dart';
 import '../theme.dart';
 
-/// List of food additives (or risky cosmetic ingredients) with their risk.
+/// List of food additives with their risk.
 /// Tap a line to read a short explanation.
 class AdditivesSection extends StatelessWidget {
   final List<Additive> additives;
-  final bool isCosmetic;
 
-  const AdditivesSection({
-    super.key,
-    required this.additives,
-    required this.isCosmetic,
-  });
+  const AdditivesSection({super.key, required this.additives});
 
   @override
   Widget build(BuildContext context) {
@@ -25,10 +20,7 @@ class AdditivesSection extends StatelessWidget {
     final lang = SettingsService.instance.languageCode;
 
     if (additives.isEmpty) {
-      return Text(
-        isCosmetic ? t.noRiskyIngredients : t.noAdditives,
-        style: theme.textTheme.bodyMedium,
-      );
+      return Text(t.noAdditives, style: theme.textTheme.bodyMedium);
     }
 
     return Column(
@@ -46,9 +38,10 @@ class AdditivesSection extends StatelessWidget {
               color: AppColors.forRisk(a.risk),
             ),
             title: Text(a.name),
-            subtitle: isCosmetic
-                ? null
-                : Text(a.code.toUpperCase(), style: AppTheme.mono(size: 12)),
+            subtitle: Text(
+              a.code.toUpperCase(),
+              style: AppTheme.mono(size: 12),
+            ),
             trailing: Text(
               riskLabel(t, a.risk),
               style: theme.textTheme.labelMedium?.copyWith(

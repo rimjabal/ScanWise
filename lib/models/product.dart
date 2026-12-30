@@ -1,6 +1,6 @@
 import 'nutriments.dart';
 
-/// A food or cosmetic product, built from Open Food Facts / Open Beauty Facts.
+/// A food product, built from Open Food Facts.
 class Product {
   final String barcode;
   final String name;
@@ -16,7 +16,9 @@ class Product {
   final List<String> tracesTags; // "may contain traces of" (same tags)
   final List<String> analysisTags; // ["en:non-vegan", ...]
   final List<String> countriesTags; // ["en:morocco", ...]
-  final bool isCosmetic;
+  final String
+  servingSize; // portion as written on the pack: "30 g", "1 can (330 ml)"
+  final double? servingGrams; // the same portion in g or ml, null if unknown
 
   const Product({
     required this.barcode,
@@ -33,7 +35,8 @@ class Product {
     this.tracesTags = const [],
     this.analysisTags = const [],
     this.countriesTags = const [],
-    this.isCosmetic = false,
+    this.servingSize = '',
+    this.servingGrams,
   });
 
   /// Organic = has an organic label (EU leaf, AB, "bio"…).
@@ -60,11 +63,7 @@ class Product {
 
   /// Builds a product from the API answer (`json` = the "product" object).
   /// `lang` lets us prefer the French / English name when available.
-  factory Product.fromApi(
-    Map<String, dynamic> json, {
-    required bool isCosmetic,
-    String lang = 'fr',
-  }) {
+  factory Product.fromApi(Map<String, dynamic> json, {String lang = 'fr'}) {
     String pick(String field) {
       final localized = json['${field}_$lang'];
       if (localized is String && localized.trim().isNotEmpty) return localized;
@@ -92,7 +91,8 @@ class Product {
       tracesTags: _list(json['traces_tags']),
       analysisTags: _list(json['ingredients_analysis_tags']),
       countriesTags: _list(json['countries_tags']),
-      isCosmetic: isCosmetic,
+      servingSize: (json['serving_size'] ?? '').toString(),
+      servingGrams: _grams(json['serving_quantity']),
     );
   }
 
@@ -112,7 +112,8 @@ class Product {
     'traces': tracesTags,
     'analysis': analysisTags,
     'countries': countriesTags,
-    'cosmetic': isCosmetic,
+    'servingSize': servingSize,
+    'servingGrams': servingGrams,
   };
 
   factory Product.fromJson(Map<String, dynamic> json) => Product(
@@ -130,8 +131,18 @@ class Product {
     tracesTags: _list(json['traces']),
     analysisTags: _list(json['analysis']),
     countriesTags: _list(json['countries']),
-    isCosmetic: json['cosmetic'] ?? false,
+    servingSize: json['servingSize'] ?? '',
+    servingGrams: _grams(json['servingGrams']),
   );
+
+  /// A portion in grams; the API sends a number or text ("30"). Zero or
+  /// absurd values mean "unknown".
+  static double? _grams(dynamic value) {
+    final grams = value is num
+        ? value.toDouble()
+        : double.tryParse(value?.toString() ?? '');
+    return grams != null && grams > 0 && grams <= 2000 ? grams : null;
+  }
 
   static List<String> _list(dynamic value) =>
       value is List ? value.map((e) => e.toString()).toList() : [];

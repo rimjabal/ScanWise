@@ -10,10 +10,14 @@
     <uses-feature android:name="android.hardware.camera" android:required="false" />
     <uses-feature android:name="android.hardware.sensor.gyroscope" android:required="false" />
 
+    <!-- usesCleartextTraffic: the ScanWise AI server runs on a PC of the
+         team, reached on the local Wi-Fi with plain http://192.168.x.x:8000.
+         Android blocks plain HTTP by default. Use https for a real deployment. -->
     <application
         android:label="ScanWise"
         android:name="${applicationName}"
-        android:icon="@mipmap/ic_launcher">
+        android:icon="@mipmap/ic_launcher"
+        android:usesCleartextTraffic="true">
         <activity
             android:name=".MainActivity"
             android:exported="true"

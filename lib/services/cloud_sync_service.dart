@@ -7,13 +7,19 @@ import 'supabase_service.dart';
 /// Used by StorageService.sync(). Any error (offline…) just stops the sync:
 /// the rows stay "not synced" and are sent next time.
 class CloudSyncService {
-  static bool _running = false; // avoid two syncs at the same time
+  /// The sync in progress, if any. A second caller waits for it instead
+  /// of starting another one: so a screen that asks for the history while
+  /// the splash screen's sync is still running gets the downloaded rows.
+  static Future<void>? _current;
 
   static SupabaseClient get _cloud => SupabaseService.client;
 
-  static Future<void> sync(Database db, String uid) async {
-    if (!SupabaseService.isConfigured || uid.isEmpty || _running) return;
-    _running = true;
+  static Future<void> sync(Database db, String uid) {
+    if (!SupabaseService.isConfigured || uid.isEmpty) return Future.value();
+    return _current ??= _run(db, uid).whenComplete(() => _current = null);
+  }
+
+  static Future<void> _run(Database db, String uid) async {
     try {
       await _pushScans(db, uid);
       await _pushFavorites(db, uid);
@@ -21,8 +27,6 @@ class CloudSyncService {
       await _pullFavorites(db, uid);
     } catch (_) {
       // Offline or server error: try again at the next sync.
-    } finally {
-      _running = false;
     }
   }
 

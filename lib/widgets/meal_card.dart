@@ -55,7 +55,7 @@ class MealCard extends StatelessWidget {
     );
   }
 
-  /// "breakfast" -> "Petit-déjeuner" (Gemini always sends the English key).
+  /// "breakfast" -> "Petit-déjeuner" (the AI server always sends the English key).
   static String _mealName(AppLocalizations t, String key) {
     switch (key) {
       case 'breakfast':

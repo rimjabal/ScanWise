@@ -1,7 +1,9 @@
 /// Nutrition values per 100 g (or 100 ml). `null` = unknown.
 class Nutriments {
   final double? energyKcal;
+  final double? carbohydrates; // all carbohydrates, sugars included
   final double? sugars;
+  final double? fat; // all fats, saturated included
   final double? salt;
   final double? saturatedFat;
   final double? fiber;
@@ -10,7 +12,9 @@ class Nutriments {
 
   const Nutriments({
     this.energyKcal,
+    this.carbohydrates,
     this.sugars,
+    this.fat,
     this.salt,
     this.saturatedFat,
     this.fiber,
@@ -33,7 +37,9 @@ class Nutriments {
     if (json == null) return const Nutriments();
     return Nutriments(
       energyKcal: _number(json['energy-kcal_100g']),
+      carbohydrates: _number(json['carbohydrates_100g']),
       sugars: _number(json['sugars_100g']),
+      fat: _number(json['fat_100g']),
       salt: _number(json['salt_100g']),
       saturatedFat: _number(json['saturated-fat_100g']),
       fiber: _number(json['fiber_100g']),
@@ -48,7 +54,9 @@ class Nutriments {
   // Our own format, used to cache products in the database.
   Map<String, dynamic> toJson() => {
     'kcal': energyKcal,
+    'carbs': carbohydrates,
     'sugars': sugars,
+    'fat': fat,
     'salt': salt,
     'satFat': saturatedFat,
     'fiber': fiber,
@@ -58,7 +66,9 @@ class Nutriments {
 
   factory Nutriments.fromJson(Map<String, dynamic> json) => Nutriments(
     energyKcal: _number(json['kcal']),
+    carbohydrates: _number(json['carbs']),
     sugars: _number(json['sugars']),
+    fat: _number(json['fat']),
     salt: _number(json['salt']),
     saturatedFat: _number(json['satFat']),
     fiber: _number(json['fiber']),

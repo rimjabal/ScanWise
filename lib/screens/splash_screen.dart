@@ -27,7 +27,7 @@ class _SplashScreenState extends State<SplashScreen> {
   }
 
   Future<void> _start() async {
-    // Load the local additive / cosmetic databases while the logo shows.
+    // Load the local additives database while the logo shows.
     await Future.wait([
       AdditiveService.instance.load(),
       Future.delayed(const Duration(milliseconds: 1400)),
