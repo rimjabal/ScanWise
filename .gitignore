@@ -49,3 +49,11 @@ app.*.map.json
 
 # Secrets
 .env
+
+# Gradle reports
+/android/build/
+
+# Local work on the report (not part of the code)
+/Images of diagrammes/
+/Rapport_PFA_ScanWise.pdf
+/docs/PROMPT_CLAUDE_CODE.md
