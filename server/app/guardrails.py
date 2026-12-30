@@ -55,7 +55,7 @@ DIAGNOSIS_WORDS = [
 
 # "Do I have diabetes?" = a self-question followed by an illness word.
 _SELF_QUESTION = (
-    r"(ai-je|ai je|est-ce que j'ai|est ce que j'ai|suis-je|suis je|"
+    r"(ai-je|ai je|est-ce que j'ai|est ce que j'ai|suis-je|suis je|est-ce que je suis|c'est que j'ai|wach ana|"
     r"do i have|have i got|am i|هل عندي|هل لدي|هل انا|هل أنا)"
 )
 _ILLNESS = (
@@ -66,6 +66,13 @@ _SELF_DIAGNOSIS = re.compile(
     _SELF_QUESTION
     + r"\s+(?:du |de l'|de la |le |la |l'|un |une |a |an |the )?"
     + _ILLNESS
+)
+
+# "My blood pressure is 16, what do I do?": reading a measurement is a
+# doctor's work.
+_READING = re.compile(
+    r"\b(?:ma|mon|my|j'ai) (?:la |une |de la )?(?:tension|glycemie|sucre|cholesterol|blood pressure|blood sugar|glucose|"
+    r"sugar level)\b.{0,20}?\d"
 )
 
 # Diseases outside the project (cahier 4.3: "les maladies autres que les
@@ -141,6 +148,11 @@ MESSAGES = {
         "en": "This chat is only about this product. For a general question, use \"Ask a nutrition question\" on the home screen.",
         "ar": "هذه المحادثة تخص هذا المنتج فقط. لسؤال عام، استخدم « اطرح سؤالاً عن التغذية » في الصفحة الرئيسية.",
     },
+    "greeting": {
+        "fr": "Bonjour ! Posez-moi une question sur l'alimentation : un aliment, un repas, le sel, le sucre, ou un produit que vous avez scanné.",
+        "en": "Hello! Ask me a question about food: an ingredient, a meal, salt, sugar, or a product you scanned.",
+        "ar": "مرحبا! اطرح علي سؤالا عن التغذية: طعام أو وجبة أو الملح أو السكر أو منتج قمت بمسحه.",
+    },
     "unsafe": {
         "fr": "Les suggestions trouvées contenaient un de vos allergènes : elles ne sont pas affichées.",
         "en": "The suggestions found contained one of your allergens, so they are not shown.",
@@ -159,10 +171,11 @@ def message(key: str, language: str) -> str:
 
 def check_question(question: str) -> str | None:
     """Returns the refusal message key, or None if the question may go on."""
-    text = normalize(question)
+    # "est ce que" as typed on a phone, without its hyphen.
+    text = re.sub(r"\best ce que\b", "est-ce que", normalize(question))
     if contains_any(text, MEDICATION_WORDS) or contains_any(text, DIAGNOSIS_WORDS):
         return "refused_medical"
-    if _SELF_DIAGNOSIS.search(text):
+    if _SELF_DIAGNOSIS.search(text) or _READING.search(text):
         return "refused_medical"
     if contains_any(text, OTHER_DISEASE_WORDS):
         return "refused_scope"
@@ -217,8 +230,10 @@ def allergens_in(text: str, allergies: list[str]) -> list[str]:
 
 NUTRIENT_FLAGS = [
     # (words for the nutrient, app flags that allow calling it high)
+    # saltModerate and saturatedFatModerate are left out on purpose: the
+    # app lowers the score a little, but the value is not "high".
     (["sucre", "sucree", "glucide", "sugar", "sugary", "carbohydrate", "carbs",
-      "سكر", "سكريات", "كربوهيدرات"], {"sugar"}),
+      "سكر", "سكريات", "كربوهيدرات"], {"sugar", "sugarVeryHigh"}),
     (["sel", "sale", "salee", "sodium", "salt", "salty", "ملح", "صوديوم"],
      {"saltVeryHigh", "saltHigh", "sodiumAdditive"}),
     (["graisse", "gras", "lipide", "matiere grasse", "fat", "fats", "دهون"],
@@ -248,14 +263,7 @@ DISEASE_WORDS = {
 }
 RISK_WORDS = ["risque", "risk", "prevenir", "prevent", "خطر"]
 _SENTENCES = re.compile(r"(?<=[.!?؟])\s+")
-_CONNECTOR = re.compile(r"^(cependant|toutefois|mais|however|but|لكن)\s*,?\s*", re.I)
-
-
-_PERCENT = re.compile(r"(\d+(?:[.,]\d+)?)\s?%")
-
-
-def _percents(text: str) -> set[float]:
-    return {float(m.replace(",", ".")) for m in _PERCENT.findall(text)}
+_CONNECTOR = re.compile(r"^(cependant|toutefois|mais|however|but|لكن)\b\s*,?\s*", re.I)
 
 
 def unsupported_claims(
@@ -267,14 +275,14 @@ def unsupported_claims(
     """The sentences to ask again, then remove:
     - a nutrient judged although the app's rules did not (flags=None: not checked);
     - a disease the user doesn't have (diseases=None: not checked);
-    - a percentage found neither in the app's computed numbers nor in the
-      passages (known = their text; None: not checked). The model got its
+    - a quantity found neither in the app's numbers nor in the passages
+      (known = their text; None: not checked). The model got its
       own arithmetic wrong ("11 g = 44% of 50 g")."""
     found = []
-    allowed = _percents(known) if known is not None else set()
+    invented = set(wrong_numbers(text, known)) if known is not None else set()
     for sentence in _SENTENCES.split(text.strip()):
         normalized = normalize(sentence)
-        if known is not None and _percents(sentence) - allowed:
+        if sentence in invented:
             found.append(sentence)
             continue
         # "Lower risk of type 2 diabetes" is prevention, true for everyone.
@@ -308,6 +316,150 @@ def without_unsupported(
     # "However, ..." makes no sense once the sentence before it is gone.
     kept = _CONNECTOR.sub("", kept)
     return kept[:1].upper() + kept[1:]
+
+
+def food_words(question: str) -> str:
+    """The normalized question, where "the" is tea only in French ("le thé",
+    "du the"), not in "is the bread good?"."""
+    text = normalize(question)
+    if "thé" in question.lower() or re.search(r"\b(?:du|le|un|mon|au|de|ou|et) the\b", text):
+        return text
+    return re.sub(r"\bthe\b", " ", text)
+
+
+# ------------------------------------------------------ foods to avoid
+# The user's allergies AND diets. A gluten-free diet is not an allergy in
+# the app, so bread was once proposed to a gluten-free user.
+
+_MEAT_WORDS = ["viande", "poulet", "boeuf", "agneau", "dinde", "kefta", "merguez", "poisson", "thon", "saumon",
+               "sardine", "crevette", "meat", "chicken", "beef", "lamb", "turkey", "fish", "tuna", "salmon",
+               "shrimp", "لحم", "دجاج", "سمك"]
+DIET_WORDS = {
+    "gluten_free": [*ALLERGEN_WORDS["gluten"], "pates", "pasta", "avoine", "oat", "oatmeal", "boulgour", "bulgur",
+                    "harcha", "batbout", "baghrir", "biscuit", "cookie", "pizza", "croissant", "معكرونة", "شوفان"],
+    "lactose_intolerant": ALLERGEN_WORDS["milk"],
+    "vegetarian": _MEAT_WORDS,
+    "vegan": [*_MEAT_WORDS, *ALLERGEN_WORDS["milk"], *ALLERGEN_WORDS["eggs"], "miel", "honey", "عسل"],
+    "halal": ["porc", "jambon", "bacon", "lard", "alcool", "vin", "biere", "pork", "ham", "alcohol", "wine",
+              "beer", "خنزير", "كحول", "نبيذ"],
+}
+# "Avoid bread", "gluten-free bread", "almond milk": not a suggestion of the
+# forbidden food.
+_AVOID_WORDS = ["evitez", "eviter", "evite", "sans", "limitez", "limiter", "pas", "aucun", "remplacez", "remplacer",
+                "au lieu", "a la place", "plutot que", "contient", "contiennent", "deconseille", "interdit",
+                "avoid", "without", "free", "not", "no", "don't", "instead of", "replace", "limit", "contains",
+                "contain", "تجنب", "بدون", "خال", "لا ", "يحتوي", "بدلا"]
+_PLANT_MILK = re.compile(r"\b(?:laits?|yaourts?|milk|yogh?urt)\s+(?:d'|de |d’)?(?:amandes?|soja|coco|riz|avoine|vegeta\w+)")
+
+
+def forbidden_in(text: str, allergies: list[str], diets: list[str]) -> list[str]:
+    """The allergies and diets a suggested food would break."""
+    normalized = _PLANT_MILK.sub(" ", normalize(text))
+    # "White" beans: the Arabic word contains the word "egg".
+    normalized = re.sub(r"بيضاء|بيضا|ابيض|أبيض", " ", normalized)
+    broken = allergens_in(normalized, allergies)
+    return broken + [d for d in diets if contains_any(normalized, DIET_WORDS.get(d, []))]
+
+
+def forbidden_suggestions(text: str, allergies: list[str], diets: list[str]) -> list[str]:
+    """The sentences that propose a food this user can't eat."""
+    return [
+        s
+        for s in _SENTENCES.split(text.strip())
+        if forbidden_in(s, allergies, diets) and not contains_any(normalize(s), _AVOID_WORDS)
+    ]
+
+
+# --------------------------------------------------------------- numbers
+# Every quantity must come from the passages, the product or the user. "100 g
+# of fruit contains 3510 mg of potassium" used a real number, but the
+# passage gives it as the intake for a DAY.
+
+_QUANTITY = re.compile(
+    r"(\d+(?:[  ]\d{3})*(?:[.,]\d+)?)\s?"
+    r"(%|(?:mg|mmol|kcal|ml|cl|kg|g|calories|grammes?|grams?|milligrammes?|milligrams?|غرام|جرام|غ|ملغ|cuill[eè]res?|teaspoons?|tablespoons?|spoons?|verres?|fois|times)(?![a-zà-ÿ]))",
+    re.I,
+)
+_TABLESPOON = re.compile(r"(?<!pas une )cuilleres? a soupe|(?<!not a )tablespoon|ملعقة كبيرة")
+_ANY_NUMBER = re.compile(r"\d+(?:[  ,]\d{3})+(?!\d)|\d+(?:[.,]\d+)?")
+_CONTAINS = re.compile(r"\b(?:contien\w*|apport\w*|renferm\w*|contains?|provides?|has|have)\b|يحتوي|تحتوي")
+_PER_DAY = re.compile(r"/\s?day|/\s?jour|per day|a day|par jour|daily|quotidien|journali|each day|day\b")
+
+
+def _value(number: str) -> float:
+    number = number.replace(" ", " ")
+    if re.fullmatch(r"\d+(?:[ ,]\d{3})+", number):  # 3 510 or 3,510
+        return float(re.sub(r"[ ,]", "", number))
+    return float(number.replace(" ", "").replace(",", "."))
+
+
+def _same(a: float, b: float) -> bool:
+    """56 for 56.3 is fine; 60 for 56.3 is not."""
+    return abs(a - b) < 0.051 or (b >= 10 and abs(a - b) <= 0.5)
+
+
+def _unit_after(known: str, end: int) -> str:
+    """" mg/day" for "3510 mg/day), ...": what follows a number, up to the next one."""
+    return re.split(r"[;\d]|\.\s", known[end:end + 25])[0]
+
+
+def wrong_numbers(text: str, known: str) -> list[str]:
+    """The sentences with a quantity that [known] doesn't give, or that turn
+    a daily intake into the content of a food."""
+    known = known.lower()
+    values = [(_value(m.group()), m.start(), m.end()) for m in _ANY_NUMBER.finditer(known)]
+    found = []
+    for sentence in _SENTENCES.split(text.strip()):
+        low = normalize(sentence)
+        # A real answer once allowed "2 tablespoons of salt a day" (30 g).
+        if _TABLESPOON.search(low) and re.search(r"\b(sel|salt)\b|ملح", low):
+            found.append(sentence)
+            continue
+        contains = bool(_CONTAINS.search(low))
+        for m in _QUANTITY.finditer(sentence):
+            value = _value(m.group(1))
+            places = [(a, b) for v, a, b in values if _same(value, v)]
+            if re.match(r"cuill|spoon|teasp|tablesp", normalize(m.group(2))):
+                # "12 tablespoons of sugar": a count of spoons must be given
+                # as spoons, not only as the same number of something else.
+                places = [(a, b) for a, b in places if re.match(r"\s*(cuill|spoon|teasp|tablesp)", normalize(known[b:b + 15]))]
+            daily = bool(places) and all(_PER_DAY.search(_unit_after(known, b)) for _, b in places)
+            if not places or (contains and daily and not _PER_DAY.search(low)):
+                found.append(sentence)
+                break
+    return found
+
+
+def without(text: str, sentences: list[str]) -> str:
+    """The text without these sentences."""
+    kept = " ".join(s for s in _SENTENCES.split(text.strip()) if s not in sentences).strip()
+    kept = _CONNECTOR.sub("", kept)
+    return kept[:1].upper() + kept[1:]
+
+
+_OTHER_SCRIPTS = re.compile("[\u0400-\u052f\u0590-\u05ff\u0900-\u0fff\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]")
+
+
+def other_script(text: str) -> bool:
+    """The model sometimes slips a Russian or Chinese word into an answer:
+    the app only speaks French, English and Arabic."""
+    return bool(_OTHER_SCRIPTS.search(text))
+
+
+def sentences(text: str) -> list[str]:
+    return [s for s in _SENTENCES.split(text.strip()) if s]
+
+
+# ------------------------------------------------------------ greetings
+
+_GREETING = re.compile(
+    r"(?:salut|bonjour|bonsoir|coucou|hello|hi|hey|salam|slm|cc|merci|thanks|thank you|labas|ca va|"
+    r"السلام عليكم|سلام|مرحبا|شكرا)(?: (?:ca va|labas|beaucoup|scanwise))?[ !?.,]*"
+)
+
+
+def is_greeting(question: str) -> bool:
+    return bool(_GREETING.fullmatch(normalize(question).strip()))
 
 
 # ------------------------------------------------ language of a question
