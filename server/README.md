@@ -92,6 +92,9 @@ questions, refusals) with what a good answer must contain. With the server runni
 .venv\Scripts\python.exe eval\run_eval.py
 ```
 
+`eval/user_questions.py` holds 75 more, written like real users write them (short, misspelled,
+follow-ups, English, Arabic, darija): `eval\run_users.py http://127.0.0.1:8000`.
+
 Each answer is printed with `OK` or `BAD` and the reason. Run it after changing a prompt, a
 document or a setting, and compare the total with the previous run.
 
