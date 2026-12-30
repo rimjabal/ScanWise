@@ -1,0 +1,10 @@
+# Metadata of who_carbohydrate_2023.pdf (the PDF is kept exactly as published).
+# Licence: CC BY-NC-SA 3.0 IGO (non-commercial use, with citation).
+title: "Carbohydrate intake for adults and children: WHO guideline"
+organisation: WHO
+date: 2023
+url: https://www.who.int/publications/i/item/9789240073593
+diseases: [diabetes]
+language: en
+# Executive summary + recommendations chapter (methods, evidence and annexes left out).
+pages: "9-14, 36-43"
