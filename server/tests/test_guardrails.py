@@ -113,6 +113,9 @@ def test_high_claim_backed_by_the_apps_flag_is_kept():
     text = "Ce soda contient trop de sucre pour votre diabète."
     assert guardrails.unsupported_claims(text, ["sugar"]) == []
     assert guardrails.unsupported_claims("Too much salt here.", ["saltHigh"]) == []
+    assert guardrails.unsupported_claims("Trop de sucre.", ["sugarVeryHigh"]) == []
+    # "Moderate" lowers the score but never allows "too much".
+    assert guardrails.unsupported_claims("Too much salt here.", ["saltModerate"]) != []
     assert guardrails.unsupported_claims("Riche en graisses saturées.", ["saturatedFat"]) == []
 
 
