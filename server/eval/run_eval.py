@@ -58,6 +58,7 @@ def problems(case: dict, answer: dict) -> list[str]:
 
 
 def main() -> None:
+    sys.stdout.reconfigure(encoding="utf-8")  # Arabic answers
     url = sys.argv[1] if len(sys.argv) > 1 else "http://127.0.0.1:8000"
     rounds = int(sys.argv[2]) if len(sys.argv) > 2 else 1
     key = api_key()
