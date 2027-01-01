@@ -23,7 +23,15 @@ class GymTargetsCard extends StatelessWidget {
         children: [
           Container(width: 10, height: 10, color: color),
           const SizedBox(width: 8),
-          Expanded(child: Text(label, style: theme.textTheme.bodyMedium)),
+          // A long word gets smaller instead of being cut in two.
+          Expanded(
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: AlignmentDirectional.centerStart,
+              child: Text(label, style: theme.textTheme.bodyMedium),
+            ),
+          ),
+          const SizedBox(width: 6),
           Text('${grams.round()} g', style: AppTheme.mono(size: 15)),
         ],
       ),
@@ -61,9 +69,9 @@ class GymTargetsCard extends StatelessWidget {
                 proteinG: x.proteinG,
                 carbsG: x.carbsG,
                 fatG: x.fatG,
-                size: 150,
+                size: 130,
               ),
-              const SizedBox(width: 20),
+              const SizedBox(width: 16),
               Expanded(
                 child: Column(
                   children: [

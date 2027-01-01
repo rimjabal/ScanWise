@@ -4,7 +4,7 @@ import '../l10n/app_localizations.dart';
 import '../models/meal_plan.dart';
 import '../theme.dart';
 
-/// One meal of a plan: name, foods, then "520 kcal · P 35 · C 60 · F 15".
+/// One meal of a plan: name, foods, then "520 kcal · P 35 · G 60 · L 15".
 class MealCard extends StatelessWidget {
   final Meal meal;
   const MealCard({super.key, required this.meal});
@@ -44,7 +44,7 @@ class MealCard extends StatelessWidget {
             ),
           const SizedBox(height: 10),
           Text(
-            'P ${meal.protein} g  ·  C ${meal.carbs} g  ·  F ${meal.fat} g',
+            t.macrosShort(meal.protein, meal.carbs, meal.fat),
             style: AppTheme.mono(
               size: 12,
               color: theme.colorScheme.onSurfaceVariant,

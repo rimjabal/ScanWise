@@ -133,18 +133,18 @@ class PersonalScoreService {
 
   /// HYPERTENSION (high blood pressure) — salt.
   /// - WHO: adults should eat less than 5 g of salt per day.
-  /// - "High in salt" label threshold (UK FSA, used by ANSES/EU nutrition
-  ///   labelling): more than 1.5 g of salt per 100 g  -> -15 points.
-  /// - More than 2 g per 100 g = 40% of the WHO daily maximum in only
-  ///   100 g                                          -> conflict.
+  /// - "High in salt" label threshold (UK FSA): more than 1.5 g of salt
+  ///   per 100 g = 30% of the WHO daily maximum       -> conflict.
+  /// - Above the "low in salt" threshold (UK FSA): more than 0.3 g per
+  ///   100 g                                          -> -10 points.
   /// - Additives that add sodium (EFSA: nitrites, glutamate, benzoate,
   ///   phosphates, carbonates…)                       -> -5 points.
   static void _hypertension(_Facts f, _Notes notes) {
     final salt = f.p.nutriments.salt;
-    if (salt != null && salt > 2) {
+    if (salt != null && salt > 1.5) {
       notes.conflict(NoteType.saltVeryHigh);
-    } else if (salt != null && salt > 1.5) {
-      notes.adjust(NoteType.saltHigh, -15);
+    } else if (salt != null && salt > 0.3) {
+      notes.adjust(NoteType.saltModerate, -10);
     }
     const sodiumAdditives = [
       'e250',
@@ -164,15 +164,19 @@ class PersonalScoreService {
 
   /// HIGH CHOLESTEROL — saturated fat and trans fat.
   /// - WHO: less than 10% of daily energy from saturated fat.
-  /// - "High in saturated fat" threshold (UK FSA / ANSES labelling):
-  ///   more than 5 g per 100 g                       -> -20 points.
+  /// - "High in saturated fat" threshold (UK FSA): more than 5 g per
+  ///   100 g                                         -> conflict.
+  /// - Above the "low" threshold (UK FSA): more than 1.5 g per 100 g
+  ///                                                 -> -15 points.
   /// - WHO (REPLACE programme): industrial trans fats should be
   ///   eliminated; they raise LDL ("bad") cholesterol. Their main source
   ///   is partially hydrogenated oil                  -> conflict.
   static void _highCholesterol(_Facts f, _Notes notes) {
     final satFat = f.p.nutriments.saturatedFat;
     if (satFat != null && satFat > 5) {
-      notes.adjust(NoteType.saturatedFat, -20);
+      notes.conflict(NoteType.saturatedFat);
+    } else if (satFat != null && satFat > 1.5) {
+      notes.adjust(NoteType.saturatedFatModerate, -15);
     }
     if (_containsWord(f.text, _hydrogenated)) {
       notes.conflict(NoteType.transFat);
@@ -181,16 +185,17 @@ class PersonalScoreService {
 
   /// DIABETES — sugar.
   /// WHO: free sugars below 10% of daily energy. "High in sugar"
-  /// threshold (UK FSA): 22.5 g/100 g, "low": 5 g/100 g.
+  /// threshold (UK FSA): 22.5 g/100 g -> conflict. "Low": 5 g/100 g.
+  /// In between: -25 points from 10 g, -10 points from 5 g.
   static void _diabetic(_Facts f, _Notes notes) {
     final s = f.p.nutriments.sugars;
     if (s == null) return;
     if (s >= 22.5) {
-      notes.adjust(NoteType.sugar, -25);
+      notes.conflict(NoteType.sugarVeryHigh);
     } else if (s >= 10) {
-      notes.adjust(NoteType.sugar, -15);
+      notes.adjust(NoteType.sugar, -25);
     } else if (s >= 5) {
-      notes.adjust(NoteType.sugar, -5);
+      notes.adjust(NoteType.sugar, -10);
     }
   }
 

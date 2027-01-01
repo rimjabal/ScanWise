@@ -143,8 +143,7 @@ class _MealPlanScreenState extends State<MealPlanScreen> {
             const SizedBox(height: 10),
             Text(
               '${t.dailyTarget}: ${targets.kcal.round()} kcal · '
-              'P ${targets.proteinG.round()} g · C ${targets.carbsG.round()} g · '
-              'F ${targets.fatG.round()} g',
+              '${t.macrosShort(targets.proteinG.round(), targets.carbsG.round(), targets.fatG.round())}',
               style: AppTheme.mono(size: 12),
             ),
           ],
@@ -165,8 +164,8 @@ class _MealPlanScreenState extends State<MealPlanScreen> {
             const SizedBox(height: 4),
             // Total of the plan next to the target.
             Text(
-              '${t.total}: ${plan.kcal} kcal · P ${plan.protein} g · '
-              'C ${plan.carbs} g · F ${plan.fat} g',
+              '${t.total}: ${plan.kcal} kcal · '
+              '${t.macrosShort(plan.protein, plan.carbs, plan.fat)}',
               style: AppTheme.mono(size: 13, weight: FontWeight.w600),
             ),
             SourcesList(sources: plan.sources),

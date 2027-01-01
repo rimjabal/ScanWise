@@ -11,14 +11,19 @@ enum NoteType {
   gelatin,
   meat,
   animal,
+  sugarVeryHigh, // diabetes
   saltVeryHigh, // hypertension
+  saturatedFat, // high cholesterol
   transFat, // high cholesterol
   // Score adjustments
   sugar, // diabetes
-  saltHigh, // hypertension
+  saltModerate, // hypertension
   sodiumAdditive, // hypertension
-  saturatedFat, // high cholesterol
+  saturatedFatModerate, // high cholesterol
 }
+
+/// Why the general score was limited to a maximum (see ScoreService).
+enum ScoreCap { nutrition, additive, missingData }
 
 /// What a note does to "Your score".
 enum NoteKind {
@@ -57,8 +62,9 @@ class ScoreResult {
   final int additivesPart;
   final bool organic;
 
-  /// True when a high-risk additive capped the score at 49.
-  final bool cappedByAdditive;
+  /// The ceiling that lowered the score, and its value (null: no ceiling).
+  final ScoreCap? cap;
+  final int? capValue;
 
   /// True when we had to guess (no Nutri-Score, no ingredients, OCR photo…).
   final bool estimated;
@@ -80,7 +86,8 @@ class ScoreResult {
     this.nutritionPart = 0,
     this.additivesPart = 100,
     this.organic = false,
-    this.cappedByAdditive = false,
+    this.cap,
+    this.capValue,
     this.estimated = false,
     this.additives = const [],
     this.notes = const [],
@@ -102,7 +109,8 @@ class ScoreResult {
       nutritionPart: nutritionPart,
       additivesPart: additivesPart,
       organic: organic,
-      cappedByAdditive: cappedByAdditive,
+      cap: cap,
+      capValue: capValue,
       estimated: estimated ?? this.estimated,
       additives: additives,
       notes: notes ?? this.notes,

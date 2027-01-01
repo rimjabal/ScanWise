@@ -252,6 +252,10 @@ class AppLocalizationsAr extends AppLocalizations {
   String get noteSugar => 'سكر زائد بالنسبة لملفك';
 
   @override
+  String get noteSugarVeryHigh =>
+      'سكري جداً (22.5 غ/100 غ أو أكثر): غير موصى به مع السكري';
+
+  @override
   String get analyzing => 'جارٍ التحليل…';
 
   @override
@@ -277,6 +281,12 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get cappedByAdditive => 'مضاف خطر: سقف محدد';
+
+  @override
+  String get cappedByNutrition => 'جودة غذائية ضعيفة: سقف محدد';
+
+  @override
+  String get cappedNoData => 'القيم الغذائية غير معروفة: سقف محدد';
 
   @override
   String get noNutritionData => 'لا توجد بيانات غذائية لهذا المنتج.';
@@ -592,17 +602,22 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get noteSaltVeryHigh =>
-      'مالح جداً (أكثر من 2 غ/100 غ): غير موصى به مع ارتفاع الضغط';
+      'مالح جداً (أكثر من 1.5 غ/100 غ): غير موصى به مع ارتفاع الضغط';
 
   @override
-  String get noteSaltHigh => 'غني بالملح (أكثر من 1.5 غ/100 غ)';
+  String get noteSaltModerate => 'متوسط الملوحة (أكثر من 0.3 غ/100 غ)';
 
   @override
   String get noteSodiumAdditive =>
       'يحتوي على مضافات غنية بالصوديوم (نتريت، غلوتامات…)';
 
   @override
-  String get noteSaturatedFat => 'غني بالدهون المشبعة (أكثر من 5 غ/100 غ)';
+  String get noteSaturatedFat =>
+      'غني بالدهون المشبعة (أكثر من 5 غ/100 غ): غير موصى به مع ارتفاع الكوليسترول';
+
+  @override
+  String get noteSaturatedFatModerate =>
+      'محتوى متوسط من الدهون المشبعة (أكثر من 1.5 غ/100 غ)';
 
   @override
   String get noteTransFat =>
@@ -699,6 +714,11 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get carbs => 'الكربوهيدرات';
+
+  @override
+  String macrosShort(int protein, int carbs, int fat) {
+    return 'بروتين $protein غ · كربوهيدرات $carbs غ · دهون $fat غ';
+  }
 
   @override
   String get fat => 'الدهون';

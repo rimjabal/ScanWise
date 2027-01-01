@@ -32,28 +32,28 @@ void main() {
   group('Hypertension', () {
     final user = profile(tags: {DietTag.hypertension});
 
-    test('salt > 2 g/100 g is a conflict (score capped at 15)', () {
+    test('salt > 1.5 g/100 g is a conflict (score capped at 15)', () {
       const p = Product(
         barcode: '1',
         name: 'Chips',
         nutriscoreGrade: 'c',
-        nutriments: Nutriments(salt: 2.4),
+        nutriments: Nutriments(salt: 1.6),
       );
       final r = ScoreService.score(p, user);
       expect(note(r, NoteType.saltVeryHigh)?.isConflict, isTrue);
       expect(r.personal, lessThanOrEqualTo(15));
     });
 
-    test('salt between 1.5 and 2 g removes 15 points', () {
+    test('salt between 0.3 and 1.5 g removes 10 points', () {
       const p = Product(
         barcode: '2',
         name: 'Bread',
-        nutriscoreGrade: 'c',
-        nutriments: Nutriments(salt: 1.7),
+        nutriscoreGrade: 'b',
+        nutriments: Nutriments(salt: 1.3),
       );
       final r = ScoreService.score(p, user);
-      expect(note(r, NoteType.saltHigh)?.delta, -15);
-      expect(r.personal, r.general - 15);
+      expect(note(r, NoteType.saltModerate)?.delta, -10);
+      expect(r.personal, 68);
     });
 
     test('sodium additive sub-type (E500ii) is detected', () {
@@ -73,17 +73,26 @@ void main() {
   group('High cholesterol', () {
     final user = profile(tags: {DietTag.highCholesterol});
 
-    test('saturated fat > 5 g removes 20 points', () {
+    test('saturated fat > 5 g is a conflict, > 1.5 g removes 15', () {
       const p = Product(
         barcode: '4',
         name: 'Butter cookies',
         nutriscoreGrade: 'd',
         nutriments: Nutriments(saturatedFat: 12),
       );
-      expect(
-        note(ScoreService.score(p, user), NoteType.saturatedFat)?.delta,
-        -20,
+      final r = ScoreService.score(p, user);
+      expect(note(r, NoteType.saturatedFat)?.isConflict, isTrue);
+      expect(r.personal, 15);
+
+      const yogurt = Product(
+        barcode: '4b',
+        name: 'Yogurt',
+        nutriscoreGrade: 'b',
+        nutriments: Nutriments(saturatedFat: 2),
       );
+      final y = ScoreService.score(yogurt, user);
+      expect(note(y, NoteType.saturatedFatModerate)?.delta, -15);
+      expect(y.personal, 63);
     });
 
     test('hydrogenated oil is a conflict (FR keyword)', () {

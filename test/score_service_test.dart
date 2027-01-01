@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:scanwise/models/nutriments.dart';
 import 'package:scanwise/models/product.dart';
+import 'package:scanwise/models/score_result.dart';
 import 'package:scanwise/models/user_profile.dart';
 import 'package:scanwise/services/additive_service.dart';
 import 'package:scanwise/services/score_service.dart';
@@ -30,7 +31,56 @@ void main() {
     );
     final r = ScoreService.score(p, null);
     expect(r.general, 49);
-    expect(r.cappedByAdditive, isTrue);
+    expect(r.cap, ScoreCap.additive);
+  });
+
+  group('Ceilings', () {
+    ScoreResult byGrade(String grade, {List<String> labels = const []}) =>
+        ScoreService.score(
+          Product(
+            barcode: grade,
+            name: 'x',
+            nutriscoreGrade: grade,
+            labelsTags: labels,
+          ),
+          null,
+        );
+
+    test('Nutri-Score C, D and E are capped, A and B are not', () {
+      expect(byGrade('a').general, 90);
+      expect(byGrade('b').general, 78);
+      expect(byGrade('c').general, 55);
+      expect(byGrade('d').general, 35);
+      expect(byGrade('e').general, 20);
+      expect(byGrade('b').cap, isNull);
+      expect(byGrade('d').cap, ScoreCap.nutrition);
+      expect(byGrade('d').capValue, 35);
+    });
+
+    test('an organic label does not lift the ceiling', () {
+      expect(byGrade('e', labels: ['en:organic']).general, 20);
+    });
+
+    test('no nutrition data: 49 at most, never "Good"', () {
+      final r = ScoreService.score(
+        const Product(barcode: 'n', name: 'x'),
+        null,
+      );
+      expect(r.general, 49);
+      expect(r.cap, ScoreCap.missingData);
+    });
+
+    test('the lowest ceiling wins (E + high-risk additive)', () {
+      const p = Product(
+        barcode: 'l',
+        name: 'x',
+        nutriscoreGrade: 'e',
+        additivesTags: ['en:e330'],
+      );
+      expect(ScoreService.score(p, null).general, 20);
+      expect(ScoreService.nutritionCeiling(10), 20);
+      expect(ScoreService.nutritionCeiling(56), 100);
+    });
   });
 
   test('Organic adds 10 points', () {
@@ -67,21 +117,27 @@ void main() {
     expect(ScoreService.score(pickles, profile).hasConflict, isFalse);
   });
 
-  test('Diabetic profile lowers sugary products', () {
+  test('Diabetic profile: sugar is graded, then a conflict', () {
     const profile = UserProfile(
       id: 'test-user',
       name: 'A',
       email: 'a@a.a',
       tags: {DietTag.diabetic},
     );
-    const soda = Product(
-      barcode: '6',
-      name: 'x',
-      nutriscoreGrade: 'e',
-      nutriments: Nutriments(sugars: 25),
+    ScoreResult withSugar(double sugars) => ScoreService.score(
+      Product(
+        barcode: '6',
+        name: 'x',
+        nutriscoreGrade: 'b',
+        nutriments: Nutriments(sugars: sugars),
+      ),
+      profile,
     );
-    final r = ScoreService.score(soda, profile);
-    expect(r.personal, r.general - 25);
+    expect(withSugar(4.9).personal, 78);
+    expect(withSugar(5).personal, 68);
+    expect(withSugar(10).personal, 53);
+    expect(withSugar(22.5).personal, 15);
+    expect(withSugar(22.5).hasConflict, isTrue);
   });
 
   test('Arabic keyword is detected (pork)', () {
