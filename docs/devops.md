@@ -81,7 +81,21 @@ effectue :
 
 Le projet doit rester vert avant toute fusion.
 
-## 5. Commandes utiles
+## 5. Avancement de la chaîne DevOps
+
+| Étape | Outils | État |
+|---|---|---|
+| Versions et branches | Git, GitHub, pull requests | Fait |
+| CI de l’application | GitHub Actions, flutter_test | Fait |
+| CI du serveur IA | GitHub Actions, pytest | À faire |
+| Conteneurs | Docker, Docker Compose | À faire |
+| Tests de l’API | Postman, Newman | À faire |
+| Infrastructure | Terraform | À faire |
+| Livraison | GitHub Releases, GitHub Container Registry | À faire |
+| Sécurité | Trivy, Gitleaks, Dependabot | À faire |
+| Supervision | Prometheus, Grafana | À faire |
+
+## 6. Commandes utiles
 
 ```bash
 git log --oneline --graph --decorate --all
@@ -91,7 +105,7 @@ git diff
 git remote -v
 ```
 
-## 6. Remarque sur l’historique
+## 7. Remarque sur l’historique
 
 L’historique du dépôt est réel : les commits sont créés au moment du travail,
 avec l’identité de leur auteur. Aucune date de commit n’est antidatée.
