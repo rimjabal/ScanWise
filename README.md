@@ -128,10 +128,11 @@ All scoring runs **on the phone**, so it also works offline.
 score = 0.6 × nutrition + 0.3 × additives + 0.1 × organic
 ```
 - **Nutrition (0–100)** comes from the Nutri-Score letter: A=100, B=80, C=55, D=30, E=10. When there is no letter, it is estimated from sugar, saturated fat, salt and calories, with small bonuses for fiber, protein and fruit/vegetables.
-- **Additives (0–100)**: only the **worst** additive counts. No risk = 100, limited = 75, moderate = 40, high = 0. A high-risk additive also **caps the final score at 49**.
+- **Additives (0–100)**: only the **worst** additive counts. No risk = 100, limited = 75, moderate = 40, high = 0. See the ceilings below.
 - **Organic**: 100 if the product has an organic label, otherwise 0.
+- **Ceilings** (the lowest one wins), so that clean additives can't hide bad nutrition: Nutri-Score C → 55 max, D → 35 max, E → 20 max; a high-risk additive → 49 max; no nutrition data at all → 49 max. Without a letter, the estimated nutrition points follow the same ceilings (≤ 55, ≤ 30, ≤ 10 points).
 
-Example: Nutri-Score B, one "limited" additive, not organic gives 0.6×80 + 0.3×75 + 0 = **71 (Good)**.
+Example: Nutri-Score B, one "limited" additive, not organic gives 0.6×80 + 0.3×75 + 0 = **71 (Good)**. Nutri-Score D without additives gives 18 + 30 = 48, capped to **35 (Poor)**.
 
 | Level | Range | Color |
 |---|---|---|
@@ -143,12 +144,12 @@ Example: Nutri-Score B, one "limited" additive, not organic gives 0.6×80 + 0.3�
 ### Personal score (`lib/services/personal_score_service.dart`)
 | Profile | Rule |
 |---|---|
-| **Type 2 diabetes** | sugar ≥ 22.5 g: −25 · ≥ 10 g: −15 · ≥ 5 g: −5 |
+| **Type 2 diabetes** | sugar ≥ 22.5 g = conflict · ≥ 10 g: −25 · ≥ 5 g: −10 |
 | Gluten-free / lactose intolerant | gluten / milk present = conflict |
 | Halal | pork, alcohol or gelatin = conflict (unless the product is labelled halal) |
 | Vegetarian / vegan | meat, fish or gelatin = conflict (vegan also: milk, eggs, honey, carmine) |
-| **Hypertension** | salt > 2 g = conflict · salt > 1.5 g: −15 · sodium additives (E250, E251, E621, E211, E339, E450, E452, E500…): −5. *Sources: WHO (< 5 g salt/day), UK FSA / ANSES "high salt" label threshold (1.5 g/100 g).* |
-| **High cholesterol** | saturated fat > 5 g: −20 · hydrogenated oil (trans fat) = conflict. *Sources: WHO (< 10 % of energy from saturated fat; REPLACE programme to eliminate trans fat), UK FSA / ANSES threshold (5 g/100 g).* |
+| **Hypertension** | salt > 1.5 g = conflict · salt > 0.3 g: −10 · sodium additives (E250, E251, E621, E211, E339, E450, E452, E500…): −5. *Sources: WHO (< 5 g salt/day), UK FSA "high" and "low" salt label thresholds (1.5 and 0.3 g/100 g).* |
+| **High cholesterol** | saturated fat > 5 g = conflict · > 1.5 g: −15 · hydrogenated oil (trans fat) = conflict. *Sources: WHO (< 10 % of energy from saturated fat; REPLACE programme to eliminate trans fat), UK FSA thresholds (5 and 1.5 g/100 g).* |
 
 ScanWise covers exactly three diseases: type 2 diabetes, hypertension and high cholesterol. A **conflict** shows the red banner and caps "Your score" at 15. Ingredient keywords are checked in French, English and Arabic.
 

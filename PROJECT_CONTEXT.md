@@ -27,9 +27,9 @@ You are joining an existing Flutter project called **ScanWise**. Read this whole
    - Layout: 8px radius, flat cards (background shift, no colored borders), 1px dividers, large mono numbers, asymmetric layouts. Icons: Material `Icons.*_outlined`, used sparingly.
    - **Forbidden:** purple/blue gradients, any gradient or gradient text, emojis in headings, the Inter font, colored-border cards, glassmorphism/blur, low-contrast dark mode, rows of 3 icon boxes, badges above headlines, Lucide icons, the default untouched Material look, fade-in on scroll, cursor/glow effects.
 6. **3D and motion effects are pure Flutter** (Matrix4, CustomPainter, physics simulations) at 60 fps. **Every effect must respect "Reduce motion"** through `Motion.isReduced(context)`.
-7. **Scores and allergy alerts are always computed on the phone** (`score_service.dart`), also for the "Estimated" photo mode. The AI only explains; it never decides a score. **Do not change the scoring formula.**
+7. **Scores and allergy alerts are always computed on the phone** (`score_service.dart`), also for the "Estimated" photo mode. The AI only explains; it never decides a score. **Do not change the scoring formula** without the owner's request (last change: stricter rules, 24 December 2026, asked by the supervisor).
 8. **Safety:** health warnings, the calculator, meal plans and every AI answer show `MedicalDisclaimer` ("Not medical advice — consult a doctor"). The server refuses diagnosis, medication, dose and out-of-scope questions with coded rules (`server/app/guardrails.py`) and never shows an answer without a source. Nobody on the team writes medical content: the knowledge base holds only validated documents.
-9. After every change: `dart format lib test`, **`flutter analyze`** and **`flutter test`** (71 tests, all passing), plus `pytest` in `server/` (69 tests) when the server changes. Analyze currently reports ~68 infos that are all the Flutter 3.50 `material.dart` deprecation (and the missing `.env` asset when there is no `.env`); fixing them is a separate migration.
+9. After every change: `dart format lib test`, **`flutter analyze`** and **`flutter test`** (100 tests, all passing), plus `pytest` in `server/` (201 tests) when the server changes. Analyze currently reports ~68 infos that are all the Flutter 3.50 `material.dart` deprecation (and the missing `.env` asset when there is no `.env`); fixing them is a separate migration.
 10. Secrets live only in `.env` (git-ignored). Never print, log or commit keys.
 
 ## 3. Tech stack (pubspec dependencies)
@@ -72,7 +72,9 @@ supabase/schema.sql      the whole DB: tables, RLS, trigger, storage bucket, "VE
 test/                    score_service, health_rules, food_search, nutrition_calc, meal_plan, supabase_mapping,
                          ai_service (fake server), alternatives_check (+ feedback row)
 server/                  AI server: app/ (config, schemas, ollama_client, knowledge_base, guardrails,
-                         prompts, pipeline, main), ingest.py, knowledge/ (validated documents), tests/
+                         prompts, pipeline, main, menu = meal plan where the model
+                         picks foods and the code sets the grams, foods = food table, notes, portions,
+                         swaps = what can replace a product), ingest.py, knowledge/ (validated documents), tests/
 android/app/proguard-rules.pro   -dontwarn for ML Kit chinese/devanagari/japanese/korean (R8 release fix)
 ios/Podfile              platform :ios, '15.5' (ML Kit minimum)
 README.md                setup (Supabase, AI server address), formulas, rules, troubleshooting
@@ -121,6 +123,7 @@ Named routes in `AppRoutes`: `/` splash, `/login`, `/register`, `/profile-setup`
 | `feedback_service.dart` | BF18: `send(kind, helpful, answer, question?, sources)` inserts into `ai_feedback`; `row(...)` builds the row (answer cut at 2000 chars). |
 | `gym_service.dart` | Online only, throws when offline. `addFood(food, name, grams)`, `todayFoods()` (since local midnight), `deleteFood`, `logWeight(kg)` (upsert on `user_id,logged_on`, also updates the profile weight), `weights()`, `saveMealPlan`, `savedMealPlans`, `deleteMealPlan`. |
 | `food_api_service.dart` | Open Food Facts v2 product only (`fields=` list includes traces_tags), with User-Agent `ScanWise/1.0 (university lab project)`. Returns null when not found and throws when offline. `searchAlternatives`: v2 search on `mainCategory`, Morocco first then world, keeps products with a better local score, at most 8. |
+| `nutri_score_service.dart` | Computes the Nutri-Score letter from the label when Open Food Facts has none. |
 | `score_service.dart` | The food formula (section 8) and `estimateFromText` for OCR. |
 | `personal_score_service.dart` | "Your score": **one function per condition**, each with its threshold and source in comments, plus `checkAllergies` (section 8). Private helpers `_Facts`, `_Notes`, `_containsWord` (Unicode-aware whole word match, `(?<!\p{L})word(?!\p{L})`, because `\b` is ASCII-only), `_hasAdditive` (`e500` also matches `en:e500ii`). |
 | `additive_service.dart` | Loads additives.json. `lookup(tag)` (handles `en:` prefixes and letter suffixes), `findENumbers(text)`. |
@@ -134,19 +137,19 @@ Named routes in `AppRoutes`: `/` splash, `/login`, `/register`, `/profile-setup`
 ## 8. Scoring rules (core business logic)
 
 **Food score** (`score_service.dart`): `score = 0.6 × nutrition + 0.3 × additives + 0.1 × organic`.
-- Nutrition comes from the Nutri-Score letter: A=100, B=80, C=55, D=30, E=10. Without a letter it is estimated from nutriments: start at 100 and subtract for sugar (>22.5 −30, >10 −15, >5 −5), saturated fat (>5 −25, >1.5 −10), salt (>1.5 −25, >0.3 −8) and kcal (>560 −15, >360 −8); add +5 each for fiber ≥3, protein ≥8, fruit/veg ≥40 %. With no data at all it is 50.
-- Additives: the **worst** additive decides: none 100, limited 75, moderate 40, high 0. **A high-risk additive also caps the total at 49.**
+- Nutrition comes from the Nutri-Score letter: A=100, B=80, C=55, D=30, E=10. Without a letter the app computes it from the label with the official 2023 method (`nutri_score_service.dart`: foods, drinks, fats; never better than C when energy, sugars, saturated fat or salt is missing). With no data at all it is 50.
+- Additives: the **worst** additive decides: none 100, limited 75, moderate 40, high 0. **Ceilings, the lowest wins:** Nutri-Score C 55, D 35, E 20 (same for a letter computed by the app); high-risk additive 49; no nutrition data 49 (`ScoreCap`).
 - Organic: 100 if a label contains organic, biologique or `fr:bio`.
 - Levels (`ScoreLevel`): Excellent 75–100, Good 50–74, Poor 25–49, Bad 0–24.
 - Example: Nutri-Score B with one limited additive gives 71.
 
 **Personal score** (`personal_score_service.dart`). Note kinds: **conflict** (red banner, Your score capped at **15**) and **adjustment** (± points). Values are per 100 g.
-- Type 2 diabetes: sugar ≥22.5 −25 · ≥10 −15 · ≥5 −5.
+- Type 2 diabetes: sugar ≥22.5 = conflict · ≥10 −25 · ≥5 −10.
 - Gluten-free, lactose intolerant: matching allergen = conflict.
 - Halal (unless labelled `en:halal`): pork, alcohol, gelatin or E441 = conflict.
 - Vegetarian: meat or fish (or `en:non-vegetarian`), gelatin = conflict. Vegan adds milk, eggs, honey, E120, E904 = conflict.
-- **Hypertension:** salt >2 g = conflict · >1.5 g −15 · sodium additives (E250, E251, E621, E211, E331, E339, E450, E452, E500) −5.
-- **High cholesterol:** saturated fat >5 g −20 · hydrogenated oil (trans fat) = conflict.
+- **Hypertension:** salt >1.5 g = conflict · >0.3 g −10 · sodium additives (E250, E251, E621, E211, E331, E339, E450, E452, E500) −5.
+- **High cholesterol:** saturated fat >5 g = conflict · >1.5 g −15 · hydrogenated oil (trans fat) = conflict.
 - Keyword lists are in FR, EN and AR.
 
 **Allergies** (`checkAllergies`): the 14 EU allergens (`models/allergen.dart`, with Open Food Facts tag and FR/EN/AR keywords) plus custom free-text ones. The ingredient text is **cut at "peut contenir / may contain / قد يحتوي"**:
@@ -154,7 +157,7 @@ Named routes in `AppRoutes`: `/` splash, `/login`, `/register`, `/profile-setup`
 - In `traces_tags`, or a keyword after the cut: **traces**, amber banner.
 - Results are in `ScoreResult.allergyContains` / `allergyTraces` (Allergen names, or the custom strings).
 
-`ScoreResult` fields: general, personal, nutritionPart, additivesPart, organic, cappedByAdditive, estimated, additives, notes, allergyContains, allergyTraces, plus getters conflicts, hasConflict and adjustments.
+`ScoreResult` fields: general, personal, nutritionPart, additivesPart, organic, cap, capValue, estimated, additives, notes, allergyContains, allergyTraces, plus getters conflicts, hasConflict and adjustments.
 
 ## 9. Gym formulas (`nutrition_calc_service.dart`, tested)
 
@@ -215,7 +218,7 @@ Named routes in `AppRoutes`: `/` splash, `/login`, `/register`, `/profile-setup`
 - **iOS:** Info.plist has the camera, photo library, microphone, speech recognition, location-when-in-use, motion and local network usage strings, and `NSAllowsLocalNetworking`; minimum target 15.5.
 - **Build:** `flutter build apk --release` (about 103 MB; use `--split-per-abi` for about 35 MB). The owner installs the APK by hand. No emulator is available on the dev PC, so nothing can be checked visually from there.
 
-## 14. Tests (`flutter test`, 71 passing; `server/`: `pytest`, 69 passing)
+## 14. Tests (`flutter test`, 100 passing; `server/`: `pytest`, 201 passing; real-model questions: `server/eval/`)
 
 - `score_service_test`: formula, cap at 49, organic, halal/vinaigre, diabetic, Arabic pork, E-numbers, "three diseases only" scope.
 - `health_rules_test`: hypertension, cholesterol, allergies (contains, traces split, OFF tags, sulphites via E223, Arabic and custom keywords).
