@@ -13,6 +13,7 @@ import re
 import pytest
 
 from app.knowledge_base import KnowledgeBase
+from app.prompts import SYSTEM_CHECK, SYSTEM_REWRITE
 
 DIMENSIONS = 256
 
@@ -33,8 +34,15 @@ class FakeLlm:
     def __init__(self, *answers: dict):
         self.answers = list(answers)
         self.prompts: list[str] = []
+        self.wrong: list[int] = []  # what the second reading answers
+        self.meaning: dict = {}  # what the rewriting of the question answers
 
     def __call__(self, system: str, prompt: str, temperature: float = 0.2) -> dict:
+        if system == SYSTEM_REWRITE:
+            return self.meaning
+        if system == SYSTEM_CHECK:
+            wrong, self.wrong = self.wrong, []
+            return {"wrong": wrong}
         self.prompts.append(prompt)
         if not self.answers:
             raise AssertionError("The LLM was called more times than expected")

@@ -30,6 +30,17 @@ LIMITS = {
 }
 
 
+# Always given to the general chat: the daily amounts of the WHO healthy diet
+# fact sheet and guidelines (same documents as the knowledge base).
+DAILY_AMOUNTS = """Official daily amounts for an adult (WHO), for the WHOLE day, all foods together:
+- salt: less than 5 g a day = about 1 teaspoon ("1 cuillère à café"); that is less than 2 g of sodium
+- free sugars: less than 10% of energy = about 50 g a day; ideally less than 5% = about 25 g a day
+- fibre: at least 25 g a day
+- fruit AND vegetables TOGETHER: at least 400 g a day = 5 portions of 80 g (never say 400 g of fruit alone)
+- saturated fat: less than 10% of energy = about 22 g a day
+- potassium: at least 3510 mg a day, from fruit, vegetables and legumes (people with kidney problems must ask their doctor)"""
+
+
 def portion_facts(product: ProductData | ScannedProduct) -> list[str]:
     """One line per nutrient that has a WHO daily limit, with its numbers.
     Empty when the product has none of these values."""

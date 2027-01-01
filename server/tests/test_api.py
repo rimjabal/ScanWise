@@ -166,15 +166,23 @@ def test_general_health_answer_still_needs_a_source(filled_kb):
 
 
 def test_explain_returns_summary_points_and_sources(filled_kb):
-    llm = FakeLlm({"answerable": True, "summary": "Summary.", "positives": ["a"],
+    llm = FakeLlm({"answerable": True, "summary": "It has 12 g of sugars.", "positives": ["a"],
                    "cautions": ["b", "c", "d", "e"], "sources": [1]})
     client = make_client(filled_kb, llm)
     body = client.post("/explain", json={"profile": PROFILE, "product": PRODUCT}).json()
     assert body["status"] == "ok"
-    assert body["text"] == "Summary."
+    assert body["text"] == "It has 12 g of sugars."
     assert body["positives"] == ["a"]
     assert len(body["cautions"]) == 3
     assert body["sources"][0]["title"] == "Alpha"
+
+
+def test_explain_without_a_figure_is_asked_again(filled_kb):
+    vague = {"answerable": True, "summary": "It is fatty.", "sources": [1]}
+    precise = {"answerable": True, "summary": "It has 12 g of sugars.", "sources": [1]}
+    client = make_client(filled_kb, FakeLlm(vague, precise))
+    body = client.post("/explain", json={"profile": PROFILE, "product": PRODUCT}).json()
+    assert body["text"] == "It has 12 g of sugars."
 
 
 def test_explain_for_an_ingredient_photo(filled_kb):
@@ -203,30 +211,29 @@ def test_alternatives_all_unsafe(filled_kb):
     assert body["alternatives"] == []
 
 
-def meal_plan(foods):
-    return {"answerable": True, "title": "Day", "sources": [1], "meals": [
-        {"meal": "breakfast", "foods": foods, "kcal": 400, "protein": 20, "carbs": 50, "fat": 10},
-    ]}
-
-
-def test_meal_plan_with_an_allergen_is_asked_again(filled_kb):
-    llm = FakeLlm(meal_plan(["2 eggs"]), meal_plan(["Lentil soup"]))
+def meal_plan(kb, profile, answer=None):
+    llm = FakeLlm(answer or {"answerable": True, "title": "Day", "sources": [1], "breakfast": ["khobz", "egg"]})
     # The fake embedder can't match a meal-plan query: accept every passage.
-    client = make_client(filled_kb, llm, min_relevance=0.0)
-    targets = {"kcal": 1800, "protein": 90, "carbs": 200, "fat": 60}
-    body = client.post("/meal-plan", json={"profile": PROFILE, "targets": targets}).json()
+    client = make_client(kb, llm, min_relevance=0.0)
+    targets = {"kcal": 2329, "protein": 115, "carbs": 321, "fat": 65}
+    return client.post("/meal-plan", json={"profile": profile, "targets": targets}).json(), llm
+
+
+def test_meal_plan_never_has_a_forbidden_food_and_hits_the_calories(filled_kb):
+    """Seen on the phone: bread for a gluten-free user, 1200 kcal for 2329."""
+    profile = {**PROFILE, "allergies": ["eggs"], "diets": ["gluten_free"]}
+    body, llm = meal_plan(filled_kb, profile)
     assert body["status"] == "ok"
-    assert body["meals"][0]["foods"] == ["Lentil soup"]
-    assert len(llm.prompts) == 2
+    foods = " ".join(f for m in body["meals"] for f in m["foods"]).lower()
+    assert not any(word in foods for word in ("bread", "khobz", "egg :", "pasta", "couscous", "oat"))
+    assert abs(sum(m["kcal"] for m in body["meals"]) - 2329) < 2329 * 0.08
+    assert "khobz" not in llm.prompts[0].split("Foods this user may eat")[1]
 
 
-def test_meal_plan_still_unsafe_after_three_tries(filled_kb):
-    llm = FakeLlm(*[meal_plan(["Omelette"])] * 3)
-    client = make_client(filled_kb, llm, min_relevance=0.0)
-    targets = {"kcal": 1800, "protein": 90, "carbs": 200, "fat": 60}
-    body = client.post("/meal-plan", json={"profile": PROFILE, "targets": targets}).json()
-    assert body["status"] == "unsafe"
-    assert body["meals"] == []
+def test_meal_plan_works_when_the_llm_answers_nonsense(filled_kb):
+    body, _ = meal_plan(filled_kb, PROFILE, {"title": 3, "lunch": "pizza"})
+    assert body["status"] == "ok"
+    assert [m["meal"] for m in body["meals"]] == ["breakfast", "lunch", "snack", "dinner"]
 
 
 def test_llm_down_gives_503(filled_kb):
@@ -288,24 +295,24 @@ def test_first_requests_together_build_one_pipeline(filled_kb, monkeypatch):
 
 def test_explain_removes_a_high_claim_the_app_did_not_make(filled_kb):
     """Asked again with a warning; a claim still there is removed."""
-    claim = {"answerable": True, "summary": "It is rich in sugar. It has 4 g per 100 g.",
+    claim = {"answerable": True, "summary": "It is rich in sugar. It has 12 g of sugars per 100 g.",
              "positives": [], "cautions": ["Too much sugar."], "sources": [1]}
     llm = FakeLlm(claim, claim)
     body = make_client(filled_kb, llm).post(
         "/explain", json={"profile": PROFILE, "product": {**PRODUCT, "conflicts": []}}
     ).json()
     assert body["status"] == "ok"
-    assert body["text"] == "It has 4 g per 100 g."
+    assert body["text"] == "It has 12 g of sugars per 100 g."
     assert body["cautions"] == []
     assert "Careful: do NOT say" in llm.prompts[1]
 
 
 def test_explain_keeps_a_high_claim_the_app_made(filled_kb):
-    llm = FakeLlm({"answerable": True, "summary": "It is rich in sugar.", "sources": [1]})
+    llm = FakeLlm({"answerable": True, "summary": "It is rich in sugar: 12 g per 100 g.", "sources": [1]})
     body = make_client(filled_kb, llm).post(
         "/explain", json={"profile": PROFILE, "product": {**PRODUCT, "conflicts": ["sugar"]}}
     ).json()
-    assert body["text"] == "It is rich in sugar."
+    assert body["text"] == "It is rich in sugar: 12 g per 100 g."
     assert len(llm.prompts) == 1
 
 
@@ -350,4 +357,4 @@ def test_general_chat_asks_again_when_a_percentage_is_invented(filled_kb):
         "/chat", json={"profile": PROFILE, "question": "placeholder alpha?"}
     ).json()
     assert body["text"] == "Limit free sugars."
-    assert "Never compute a percentage" in llm.prompts[1]
+    assert "It is 44% of your limit." in llm.prompts[1]  # told what was wrong

@@ -17,6 +17,10 @@ import httpx
 # answer several seconds slower. Keep both models in memory for an hour.
 KEEP_ALIVE = "60m"
 
+# Ollama cuts the START of a prompt longer than its context (4096 tokens by
+# default): the passages would be lost without any error.
+CONTEXT_TOKENS = 8192
+
 
 class LlmError(Exception):
     """Ollama is down, too slow, or sent something we can't read."""
@@ -24,7 +28,8 @@ class LlmError(Exception):
 
 class OllamaClient:
     def __init__(self, base_url: str, llm_model: str, embed_model: str, timeout: float):
-        self.base_url = base_url
+        # On Windows "localhost" tries IPv6 first: 2 s lost on EVERY call.
+        self.base_url = base_url.replace("//localhost", "//127.0.0.1")
         self.llm_model = llm_model
         self.embed_model = embed_model
         self.timeout = timeout
@@ -51,8 +56,9 @@ class OllamaClient:
                     {"role": "user", "content": prompt},
                 ],
                 "stream": False,
+                "think": False,  # qwen3 can "think" first: too slow here
                 "format": "json",  # Ollama forces a JSON answer
-                "options": {"temperature": temperature},
+                "options": {"temperature": temperature, "num_ctx": CONTEXT_TOKENS},
                 "keep_alive": KEEP_ALIVE,
             },
         )

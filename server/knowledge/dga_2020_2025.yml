@@ -1,0 +1,11 @@
+# Metadata of dga_2020_2025.pdf (the PDF is kept exactly as published).
+# Public domain (U.S. Government publication).
+title: "Dietary Guidelines for Americans, 2020-2025"
+organisation: USDA & HHS
+date: 2020
+url: https://www.dietaryguidelines.gov/resources/2020-2025-dietary-guidelines-online-materials
+diseases: [general]
+language: en
+# Executive summary, the guidelines and key recommendations, and the limits on added
+# sugars, saturated fat, sodium and alcohol (other chapters and appendices left out).
+pages: "10-13, 30-32, 50-59"

@@ -33,7 +33,7 @@ def test_chat_about_a_product_can_answer_about_it():
     assert '"sugars": 10.6' in chat
     general = prompts.chat_prompt(PROFILE, "Combien de sucre ?", [], None, [])
     assert "THIS product" not in general
-    assert "scanned recently" in general
+    assert "scanned recently" not in general  # no scans given: not mentioned
 
 
 def test_unknown_values_are_not_shown_to_the_model():

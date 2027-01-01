@@ -1,0 +1,10 @@
+# Metadata of who_saturated_trans_fat_2023.pdf (the PDF is kept exactly as published).
+# Licence: CC BY-NC-SA 3.0 IGO (non-commercial use, with citation).
+title: "Saturated fatty acid and trans-fatty acid intake for adults and children: WHO guideline"
+organisation: WHO
+date: 2023
+url: https://www.who.int/publications/i/item/9789240073630
+diseases: [cholesterol]
+language: en
+# Executive summary + recommendations chapter (methods, evidence and annexes left out).
+pages: "9-16, 46-54"
